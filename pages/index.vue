@@ -3,7 +3,7 @@
     <DashboardQuickNumbers />
     <div class="grid grid-cols-12 gap-8">
       <div class="hidden md:block col-span-12 mb-8">
-        <InventoryProjectionChart />
+        <LazyInventoryProjectionChart v-if="showProjectionChart" />
       </div>
     </div>
     <div class="grid grid-cols-12 gap-8">
@@ -15,3 +15,15 @@
     </div>
   </div>
 </template>
+<script setup lang="ts">
+  const { isMobile } = useDevice();
+  const isMounted = ref(false);
+  onMounted(() => {
+    isMounted.value = true;
+  });
+
+  // Only mount the chart on the client, at or above the md breakpoint
+  const showProjectionChart = computed(
+    () => isMounted.value && !isMobile.value,
+  );
+</script>
