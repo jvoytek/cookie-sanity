@@ -72,43 +72,48 @@ export const useSeasonAccess = () => {
     }
 
     const version = state.value.version;
-    if (
-      runtime.pending?.userId === userId &&
-      runtime.pending.version === version
-    ) {
-      return runtime.pending.promise;
-    }
+    const pending =
+      runtime.pending?.userId === userId && runtime.pending.version === version
+        ? runtime.pending.promise
+        : undefined;
+    const promise =
+      pending ??
+      (async () => {
+        const { data: profileData, error: profileError } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', userId)
+          .single();
 
-    const promise = (async () => {
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .single();
+        if (profileError || !profileData) return;
 
-      if (profileError || !profileData) return;
-
-      const [ownedResult, collaboratedResult] = await Promise.all([
-        supabase.from('seasons').select('*').eq('profile', profileData.id),
-        supabase.from('seasons').select(`*,
+        const [ownedResult, collaboratedResult] = await Promise.all([
+          supabase.from('seasons').select('*').eq('profile', profileData.id),
+          supabase.from('seasons').select(`*,
         season_collaborators!inner(profile_id)`),
-      ]);
-      if (ownedResult.error || collaboratedResult.error) return;
-      if (!ownedResult.data || !collaboratedResult.data) return;
-      if (user.value?.id !== userId || state.value.version !== version) return;
+        ]);
+        if (ownedResult.error || collaboratedResult.error) return;
+        if (!ownedResult.data || !collaboratedResult.data) return;
+        if (user.value?.id !== userId || state.value.version !== version)
+          return;
 
-      const hasSeasons =
-        ownedResult.data.length > 0 || collaboratedResult.data.length > 0;
-      state.value = { userId, hasSeasons, checkedAt: Date.now(), version };
-      return hasSeasons;
-    })();
+        const hasSeasons =
+          ownedResult.data.length > 0 || collaboratedResult.data.length > 0;
+        state.value = { userId, hasSeasons, checkedAt: Date.now(), version };
+        return hasSeasons;
+      })();
 
     runtime.pending = { userId, version, promise };
+    let result: boolean | undefined;
     try {
-      return await promise;
+      result = await promise;
     } finally {
       if (runtime.pending?.promise === promise) runtime.pending = undefined;
     }
+    if (user.value?.id !== userId || state.value.version !== version) {
+      return check();
+    }
+    return result;
   };
 
   return { check };

@@ -144,18 +144,26 @@ describe('season navigation', () => {
     expect(requests.filter((table) => table === 'profiles')).toHaveLength(3);
   });
 
-  it('coalesces concurrent checks and ignores invalidated results', async () => {
+  it('coalesces concurrent checks and retries invalidated results', async () => {
     delay = 10;
     owned.data = [];
     const first = navigate();
     const second = navigate('/girls');
     useInvalidateSeasonAccess()();
     await Promise.all([first, second]);
-    expect(navigateTo).not.toHaveBeenCalled();
-    expect(requests).toHaveLength(3);
-    await navigate();
-    expect(navigateTo).toHaveBeenCalledWith('/settings');
     expect(requests).toHaveLength(6);
+    expect(navigateTo).toHaveBeenCalledTimes(2);
+    expect(navigateTo).toHaveBeenCalledWith('/settings');
+  });
+
+  it('rechecks the current user when authentication changes mid-flight', async () => {
+    delay = 10;
+    const navigation = navigate();
+    user.value = { id: 'user-2' };
+    owned.data = [];
+    await navigation;
+    expect(requests).toHaveLength(6);
+    expect(navigateTo).toHaveBeenCalledWith('/settings');
   });
 
   it('isolates separate SSR app instances', async () => {
