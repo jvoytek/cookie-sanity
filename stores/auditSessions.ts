@@ -132,7 +132,9 @@ export const useAuditSessionsStore = defineStore('auditSessions', () => {
     return data;
   };
 
-  const fetchMostRecentAuditSession = async (): Promise<void> => {
+  const fetchMostRecentAuditSession = async (
+    populateAll: boolean = false,
+  ): Promise<void> => {
     if (!user.value?.id) throw new Error('User not authenticated');
     if (!seasonsStore.currentSeason?.id)
       throw new Error('No current season selected');
@@ -149,9 +151,21 @@ export const useAuditSessionsStore = defineStore('auditSessions', () => {
       // PGRST116 is "no rows returned", which is not an error in this case
       throw new Error(error.message);
     }
-    if (data.length > 0) {
+    if (populateAll) {
+      allAuditSessions.value = data || [];
+    }
+    if (data && data.length > 0) {
       selectedAuditSessionIds.value = [data[0].id];
       selectedAuditSessions.value = [data[0]];
+    } else {
+      selectedAuditSessionIds.value = [];
+      selectedAuditSessions.value = [];
+      numParsedRows.value = 0;
+      perfectMatches.value = [];
+      partialMatches.value = [];
+      unmatchedOrders.value = [];
+      auditExtraRows.value = [];
+      auditSessionError.value = null;
     }
   };
 
