@@ -94,11 +94,10 @@ export const useProfileStore = defineStore('profile', () => {
           load(() => depositsStore.fetchDeposits()),
           load(() => inventoryChecksStore.fetchInventoryChecks()),
           (async () => {
-            await Promise.all([cookies, girls, transactions]);
+            await Promise.all([cookies, girls]);
             await load(async () => {
-              await auditSessionsStore.fetchMostRecentAuditSession();
+              await auditSessionsStore.fetchMostRecentAuditSession(true);
               await auditSessionsStore.fetchMatches();
-              await auditSessionsStore.fetchAllAuditSessions(false);
             });
           })(),
         ]);

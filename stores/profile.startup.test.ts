@@ -79,7 +79,7 @@ describe('profile startup loading', () => {
   it('loads independent datasets concurrently and keeps dependent reads ordered', async () => {
     useProfileStore();
     await vi.runAllTimersAsync();
-    expect(timeline).toHaveLength(18);
+    expect(timeline).toHaveLength(17);
     const entry = (name: string) =>
       timeline.find((item) => item.name === name)!;
     expect(entry('seasons').start).toBe(entry('profile').end);
@@ -88,13 +88,13 @@ describe('profile startup loading', () => {
     expect(entry('fetchBoothSales').start).toBe(entry('seasons').end);
     expect(entry('fetchTransactions').start).toBe(entry('fetchGirls').end);
     expect(entry('fetchMostRecentAuditSession').start).toBe(
-      entry('fetchTransactions').end,
+      entry('fetchGirls').end,
     );
     expect(entry('fetchMatches').start).toBe(
       entry('fetchMostRecentAuditSession').end,
     );
-    expect(entry('fetchAllAuditSessions').start).toBe(
-      entry('fetchMatches').end,
+    expect(timeline.some((item) => item.name === 'fetchAllAuditSessions')).toBe(
+      false,
     );
     expect(entry('fetchTransactions').end).toBe(40);
   });
@@ -108,7 +108,7 @@ describe('profile startup loading', () => {
     await vi.runAllTimersAsync();
     await reload;
 
-    expect(timeline).toHaveLength(18);
+    expect(timeline).toHaveLength(17);
     expect(timeline.every((entry) => entry.season === 2)).toBe(true);
     expect(
       timeline.find((entry) => entry.name === 'fetchTransactions')?.start,
@@ -128,7 +128,7 @@ describe('profile startup loading', () => {
     await vi.runAllTimersAsync();
     expect(error).toHaveBeenCalledWith(new Error('fetchInventoryChecks'));
     expect(
-      timeline.find((entry) => entry.name === 'fetchAllAuditSessions')?.end,
+      timeline.find((entry) => entry.name === 'fetchMatches')?.end,
     ).toBeDefined();
   });
 });
