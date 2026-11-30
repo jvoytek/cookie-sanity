@@ -12,6 +12,7 @@ vi.stubGlobal('watch', watch);
 vi.stubGlobal('onMounted', onMounted);
 vi.stubGlobal('onUnmounted', onUnmounted);
 vi.stubGlobal('navigateTo', vi.fn());
+vi.stubGlobal('useInvalidateSeasonAccess', () => vi.fn());
 
 // Mock Supabase composables
 

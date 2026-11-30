@@ -6,6 +6,7 @@ export const useCollaboratorsStore = defineStore('collaborators', () => {
   const user = useSupabaseUser();
   const seasonsStore = useSeasonsStore();
   const notificationHelpers = useNotificationHelpers();
+  const invalidateSeasonAccess = useInvalidateSeasonAccess();
 
   /* State */
   const collaborators = ref<SeasonCollaborator[]>([]);
@@ -63,6 +64,7 @@ export const useCollaboratorsStore = defineStore('collaborators', () => {
         .single();
 
       if (error) throw error;
+      invalidateSeasonAccess();
       notificationHelpers.addSuccess('Collaborator added successfully');
       await fetchCollaborators(seasonId);
       return data;
@@ -88,6 +90,7 @@ export const useCollaboratorsStore = defineStore('collaborators', () => {
         .eq('id', collaboratorId);
 
       if (error) throw error;
+      invalidateSeasonAccess();
       notificationHelpers.addSuccess('Collaborator updated successfully');
       await fetchCollaborators();
     } catch (error) {
@@ -103,6 +106,7 @@ export const useCollaboratorsStore = defineStore('collaborators', () => {
         .eq('id', collaboratorId);
 
       if (error) throw error;
+      invalidateSeasonAccess();
       notificationHelpers.addSuccess('Collaborator removed successfully');
       await fetchCollaborators();
     } catch (error) {
