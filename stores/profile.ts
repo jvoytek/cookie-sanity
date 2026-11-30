@@ -66,22 +66,41 @@ export const useProfileStore = defineStore('profile', () => {
       // Fetch collaborators data for the current season if it exists
       if (seasonsStore.currentSeason?.id) {
         const collaboratorsStore = useCollaboratorsStore();
-        await collaboratorsStore.fetchCollaborators();
-        await cookiesStore.fetchCookies();
-        await cookiesStore.fetchDefaultCookieSets();
-        await girlsStore.fetchGirls();
-        await adultsStore.fetchAdults();
-        await badgesStore.fetchBadges();
-        await formsStore.fetchForms();
-        await eventsStore.fetchEvents();
-        await ordersStore.fetchTransactions();
-        await accountsStore.fetchPayments();
-        await boothsStore.fetchBoothSales();
-        await depositsStore.fetchDeposits();
-        await inventoryChecksStore.fetchInventoryChecks();
-        await auditSessionsStore.fetchMostRecentAuditSession();
-        await auditSessionsStore.fetchMatches();
-        await auditSessionsStore.fetchAllAuditSessions(false);
+        const load = async (fetch: () => Promise<void>) => {
+          try {
+            await fetch();
+          } catch (error) {
+            notificationHelpers.addError(error as Error);
+          }
+        };
+        const cookies = load(() => cookiesStore.fetchCookies());
+        const girls = load(() => girlsStore.fetchGirls());
+        const transactions = girls.then(() =>
+          load(() => ordersStore.fetchTransactions()),
+        );
+
+        await Promise.all([
+          load(() => collaboratorsStore.fetchCollaborators()),
+          cookies,
+          load(() => cookiesStore.fetchDefaultCookieSets()),
+          girls,
+          load(() => adultsStore.fetchAdults()),
+          load(() => badgesStore.fetchBadges()),
+          load(() => formsStore.fetchForms()),
+          load(() => eventsStore.fetchEvents()),
+          transactions,
+          load(() => accountsStore.fetchPayments()),
+          load(() => boothsStore.fetchBoothSales()),
+          load(() => depositsStore.fetchDeposits()),
+          load(() => inventoryChecksStore.fetchInventoryChecks()),
+          (async () => {
+            await Promise.all([cookies, girls]);
+            await load(async () => {
+              await auditSessionsStore.fetchMostRecentAuditSession(true);
+              await auditSessionsStore.fetchMatches();
+            });
+          })(),
+        ]);
       }
     } catch (error) {
       notificationHelpers.addError(error as Error);
