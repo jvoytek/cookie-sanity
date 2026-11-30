@@ -12,6 +12,7 @@ export const useSeasonsStore = defineStore('seasons', () => {
   const user = useSupabaseUser();
   const profileStore = useProfileStore();
   const notificationHelpers = useNotificationHelpers();
+  const invalidateSeasonAccess = useInvalidateSeasonAccess();
 
   /* State */
   const allSeasons = ref<Season[]>([]);
@@ -126,6 +127,7 @@ export const useSeasonsStore = defineStore('seasons', () => {
     season.profile = user.value.id;
     try {
       const { error } = await _supabaseInsertSeason(season);
+      if (!error) invalidateSeasonAccess();
       await fetchSeasons();
       await profileStore.saveCurrentSeasonInProfile();
       if (error) throw error;
@@ -140,6 +142,7 @@ export const useSeasonsStore = defineStore('seasons', () => {
       const { error } = await supabaseClient.from('seasons').upsert(season);
 
       if (error) throw error;
+      invalidateSeasonAccess();
       notificationHelpers.addSuccess('Season Updated');
     } catch (error) {
       notificationHelpers.addError(error as Error);
@@ -215,6 +218,7 @@ export const useSeasonsStore = defineStore('seasons', () => {
         .eq('id', activeSeason.value.id);
 
       if (error) throw error;
+      invalidateSeasonAccess();
       notificationHelpers.addSuccess('Season Deleted');
       deleteSeasonDialogVisible.value = false;
       activeSeason.value = null;

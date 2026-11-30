@@ -9,8 +9,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return;
   }
 
-  // Access supabase directly in middleware to avoid hydration mismatches
-  const supabase = useSupabaseClient();
   const user = useSupabaseUser();
 
   // If no user is logged in, skip the middleware
@@ -18,43 +16,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return;
   }
 
-  //fetch the user profile
-  const { data: profileData, error: profileError } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.value.id)
-    .single();
-
-  if (profileError || !profileData) {
-    // If there's an error fetching the profile, skip the middleware
-    return;
-  }
-
-  // Fetch both owned seasons and collaborated seasons
-  const ownedSeasonsPromise = supabase
-    .from('seasons')
-    .select(`*`)
-    .eq('profile', profileData.id);
-
-  const collaboratedSeasonsPromise = supabase.from('seasons').select(
-    `*, 
-        season_collaborators!inner(profile_id)`,
-  );
-
-  const [ownedResult, collaboratedResult] = await Promise.all([
-    ownedSeasonsPromise,
-    collaboratedSeasonsPromise,
-  ]);
-  if (ownedResult.error) return;
-  if (collaboratedResult.error) return;
-
-  // Only redirect if profile is loaded and we know there are no seasons
-  // This prevents redirecting during initial load
-  if (
-    ownedResult.data?.length === 0 &&
-    collaboratedResult.data?.length === 0 &&
-    to.path !== '/settings'
-  ) {
+  const hasSeasons = await useSeasonAccess().check();
+  if (hasSeasons === false) {
     return navigateTo('/settings');
   }
 });
