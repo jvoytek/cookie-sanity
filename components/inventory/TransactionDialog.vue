@@ -14,6 +14,25 @@
     if (formNode.value) formNode.value.submit();
   };
 
+  const roundUpToFullCases = async () => {
+    const form = formNode.value;
+    if (!form) return;
+
+    await form.settled;
+    const cookies = form.at('cookies');
+    if (!cookies) return;
+
+    await form.at('auto_calculate_cookies')?.input(false);
+    for (const cookie of cookies.children) {
+      const quantity = cookie.value;
+      if (quantity === null || quantity === undefined || quantity === '')
+        continue;
+      const amount = Number(quantity);
+      if (!Number.isFinite(amount) || amount === 0) continue;
+      cookie.input(Math.sign(amount) * Math.ceil(Math.abs(amount) / 12) * 12);
+    }
+  };
+
   const data = {
     validationRules: cookiesStore.customCookieValidationRules, // Add the 'overBooking' function to the validationRules
   };
@@ -47,6 +66,13 @@
       </FormKit>
     </div>
     <template #footer>
+      <Button
+        icon="pi pi-box"
+        label="Round Up"
+        v-tooltip="'Round up to full cases of 12 packages'"
+        text
+        @click="roundUpToFullCases"
+      />
       <Button
         label="Cancel"
         icon="pi pi-times"
