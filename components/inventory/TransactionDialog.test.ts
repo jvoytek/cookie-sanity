@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
 import { defaultConfig, plugin } from '@formkit/vue';
@@ -48,15 +48,27 @@ describe('TransactionDialog', () => {
     expect(wrapper.exists()).toBe(true);
   });
 
-  it.each(['C2T', 'T2G', 'T2T', 'G2G'])(
+  it.each([
+    ['C2T', false],
+    ['T2G', false],
+    ['T2T', true],
+    ['G2G', true],
+  ])(
     'rounds and keeps cookie quantities editable for %s transactions',
-    async (type) => {
+    async (type, autoCalculate) => {
       const store = reactive({
         editTransactionDialogVisible: true,
         activeTransaction: {
           type,
-          auto_calculate_cookies: true,
-          cookies: { A: 1, B: 12, C: 13, D: 0, E: -13, F: null },
+          auto_calculate_cookies: autoCalculate,
+          cookies: {
+            A: autoCalculate ? 1 : 2,
+            B: 12,
+            C: 13,
+            D: 0,
+            E: -13,
+            F: null,
+          },
         },
         transactionDialogFormSchema: {
           value: [
@@ -99,32 +111,32 @@ describe('TransactionDialog', () => {
           },
         },
       });
+      onTestFinished(() => wrapper.unmount());
       await flushPromises();
+      if (!autoCalculate) await wrapper.find('#cookie-A').setValue('1');
       const buttons = wrapper.findAll('button');
       await buttons
         .find((button) => button.text() === 'Round up to full cases')!
         .trigger('click');
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      await flushPromises();
-
-      expect(store.activeTransaction.auto_calculate_cookies).toBe(false);
-      expect(store.activeTransaction.cookies).toEqual({
-        A: 12,
-        B: 12,
-        C: 24,
-        D: 0,
-        E: -24,
-        F: null,
+      await vi.waitFor(() => {
+        expect(store.activeTransaction.auto_calculate_cookies).toBe(false);
+        expect(store.activeTransaction.cookies).toEqual({
+          A: 12,
+          B: 12,
+          C: 24,
+          D: 0,
+          E: -24,
+          F: null,
+        });
       });
       await wrapper.find('#cookie-A').setValue('7');
-      await new Promise((resolve) => setTimeout(resolve, 50));
       await buttons
         .find((button) => button.text() === 'Save')!
         .trigger('click');
-      await flushPromises();
-      expect(store.activeTransaction.cookies.A).toBe('7');
-      expect(saveTransaction).toHaveBeenCalledOnce();
-      wrapper.unmount();
+      await vi.waitFor(() => {
+        expect(store.activeTransaction.cookies.A).toBe('7');
+        expect(saveTransaction).toHaveBeenCalledOnce();
+      });
     },
   );
 });
