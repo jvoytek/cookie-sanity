@@ -6,7 +6,9 @@
   loading.value = true;
 
   const ordersStore = useTransactionsStore();
+  const cookiesStore = useCookiesStore();
   const transactionHelpers = useTransactionHelpers();
+  const neededCookiesInfo = ref();
 
   loading.value = false;
 
@@ -16,6 +18,47 @@
       'troop',
     );
   }
+
+  function openNeededCookies(
+    projection:
+      | 'afterPending'
+      | 'afterPendingIncludingRequests'
+      | 'afterPendingIncludingBooths',
+  ) {
+    const cookies = Object.fromEntries(
+      cookiesStore
+        .allCookiesWithInventoryTotals(true)
+        .filter((cookie) => !cookie.is_virtual)
+        .map((cookie) => [
+          cookie.abbreviation,
+          Math.max(0, -(cookie[projection] || 0)),
+        ]),
+    );
+    transactionHelpers.editTransaction(
+      {
+        status: 'pending',
+        type: 'C2T',
+        auto_calculate_cookies: false,
+        cookies,
+        total_cookies: Object.values(cookies).reduce(
+          (sum, quantity) => sum + quantity,
+          0,
+        ),
+      },
+      'troop',
+    );
+  }
+
+  const neededCookiesOptions = [
+    {
+      label: 'Including Requests',
+      command: () => openNeededCookies('afterPendingIncludingRequests'),
+    },
+    {
+      label: 'Including Booths',
+      command: () => openNeededCookies('afterPendingIncludingBooths'),
+    },
+  ];
 </script>
 
 <template>
@@ -24,13 +67,33 @@
       <h5>Troop Inventory</h5>
       <Toolbar class="mb-6">
         <template #start>
-          <Button
-            label="New Troop Transaction"
-            icon="pi pi-plus"
-            severity="secondary"
-            class="mr-2"
-            @click="openNew"
-          />
+          <div class="flex flex-wrap items-center gap-2">
+            <Button
+              label="New Troop Transaction"
+              icon="pi pi-plus"
+              severity="secondary"
+              @click="openNew"
+            />
+            <SplitButton
+              label="Add needed cookies"
+              icon="pi pi-plus"
+              :model="neededCookiesOptions"
+              @click="openNeededCookies('afterPending')"
+            />
+            <Button
+              icon="pi pi-info-circle"
+              text
+              rounded
+              aria-label="About adding needed cookies"
+              @click="neededCookiesInfo.toggle($event)"
+            />
+            <Popover ref="neededCookiesInfo">
+              Opens a new Council to Troop transaction with shortages from the
+              After Pending projection. Use the dropdown to choose Including
+              Requests or Including Booths instead. You can review and change
+              the quantities before saving.
+            </Popover>
+          </div>
         </template>
       </Toolbar>
       <ClientOnly>
