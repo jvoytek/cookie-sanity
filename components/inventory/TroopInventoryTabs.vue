@@ -51,11 +51,15 @@
 
   const neededCookiesOptions = [
     {
-      label: 'Including Requests',
+      label: 'Add needed cookies (after pending)',
+      command: () => openNeededCookies('afterPending'),
+    },
+    {
+      label: 'Add needed cookies (including requests)',
       command: () => openNeededCookies('afterPendingIncludingRequests'),
     },
     {
-      label: 'Including Booths',
+      label: 'Add needed cookies (including booths)',
       command: () => openNeededCookies('afterPendingIncludingBooths'),
     },
   ];
@@ -68,31 +72,13 @@
       <Toolbar class="mb-6">
         <template #start>
           <div class="flex flex-wrap items-center gap-2">
-            <Button
+            <SplitButton
               label="New Troop Transaction"
               icon="pi pi-plus"
               severity="secondary"
+              :model="neededCookiesOptions"
               @click="openNew"
             />
-            <SplitButton
-              label="Add needed cookies"
-              icon="pi pi-plus"
-              :model="neededCookiesOptions"
-              @click="openNeededCookies('afterPending')"
-            />
-            <Button
-              icon="pi pi-info-circle"
-              text
-              rounded
-              aria-label="About adding needed cookies"
-              @click="neededCookiesInfo.toggle($event)"
-            />
-            <Popover ref="neededCookiesInfo">
-              Opens a new Council to Troop transaction with shortages from the
-              After Pending projection. Use the dropdown to choose Including
-              Requests or Including Booths instead. You can review and change
-              the quantities before saving.
-            </Popover>
           </div>
         </template>
       </Toolbar>
