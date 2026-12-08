@@ -116,7 +116,7 @@ describe('TransactionDialog', () => {
       if (!autoCalculate) await wrapper.find('#cookie-A').setValue('1');
       const buttons = wrapper.findAll('button');
       await buttons
-        .find((button) => button.text() === 'Round up to full cases')!
+        .find((button) => button.text() === 'Round Up')!
         .trigger('click');
       await vi.waitFor(() => {
         expect(store.activeTransaction.auto_calculate_cookies).toBe(false);

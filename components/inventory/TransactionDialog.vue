@@ -66,7 +66,13 @@
       </FormKit>
     </div>
     <template #footer>
-      <Button label="Round up to full cases" text @click="roundUpToFullCases" />
+      <Button
+        icon="pi pi-box"
+        label="Round Up"
+        v-tooltip="'Round up to full cases of 12 packages'"
+        text
+        @click="roundUpToFullCases"
+      />
       <Button
         label="Cancel"
         icon="pi pi-times"
