@@ -98,7 +98,7 @@
         const other = convert12to24Hour(otherTime);
         if (!time || !other) return true;
 
-        return node.name === 'start_time' ? time <= other : other <= time;
+        return node.name === 'start_time' ? time < other : other < time;
       },
     },
   };
