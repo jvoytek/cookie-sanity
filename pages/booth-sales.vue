@@ -1,6 +1,8 @@
 <script setup lang="ts">
   const boothsStore = useBoothsStore();
   const importDialogVisible = ref(false);
+  const view = ref('List');
+  const viewOptions = ['List', 'Calendar'];
 
   function openNew() {
     boothsStore.setActiveBoothSale(null);
@@ -38,6 +40,14 @@
               @click="openImport"
             />
           </template>
+          <template #end>
+            <SelectButton
+              v-model="view"
+              :options="viewOptions"
+              :allow-empty="false"
+              aria-label="Booth sales view"
+            />
+          </template>
         </Toolbar>
         <Tabs value="0">
           <TabList>
@@ -65,21 +75,37 @@
           <TabPanels>
             <TabPanel value="0"
               ><BoothsDataTable
+                v-if="view === 'List'"
+                :booths="boothsStore.upcomingBoothSales"
+                type="upcoming" /><BoothsCalendar
+                v-else
                 :booths="boothsStore.upcomingBoothSales"
                 type="upcoming"
             /></TabPanel>
             <TabPanel value="2"
               ><BoothsDataTable
+                v-if="view === 'List'"
+                :booths="boothsStore.pastBoothSales"
+                type="past" /><BoothsCalendar
+                v-else
                 :booths="boothsStore.pastBoothSales"
                 type="past"
             /></TabPanel>
             <TabPanel value="3"
               ><BoothsDataTable
+                v-if="view === 'List'"
+                :booths="boothsStore.recordedBoothSales"
+                type="recorded" /><BoothsCalendar
+                v-else
                 :booths="boothsStore.recordedBoothSales"
                 type="recorded"
             /></TabPanel>
             <TabPanel value="4"
               ><BoothsDataTable
+                v-if="view === 'List'"
+                :booths="boothsStore.archivedBoothSales"
+                type="archived" /><BoothsCalendar
+                v-else
                 :booths="boothsStore.archivedBoothSales"
                 type="archived"
             /></TabPanel>
