@@ -1,9 +1,9 @@
 <script setup lang="ts">
-  import { useFormKitNodeById } from '@formkit/vue';
+  import type { FormKitNode } from '@formkit/core';
 
   const ordersStore = useTransactionsStore();
   const cookiesStore = useCookiesStore();
-  const formNode = useFormKitNodeById('transaction-form');
+  const form = ref<{ node: FormKitNode } | null>(null);
   const transactionHelpers = useTransactionHelpers();
 
   const submitHandler = () => {
@@ -11,18 +11,18 @@
   };
 
   const submitButtonClickHandler = () => {
-    if (formNode.value) formNode.value.submit();
+    form.value?.node.submit();
   };
 
   const roundUpToFullCases = async () => {
-    const form = formNode.value;
-    if (!form) return;
+    const node = form.value?.node;
+    if (!node) return;
 
-    await form.settled;
-    const cookies = form.at('cookies');
+    await node.settled;
+    const cookies = node.at('cookies');
     if (!cookies) return;
 
-    await form.at('auto_calculate_cookies')?.input(false);
+    await node.at('auto_calculate_cookies')?.input(false);
     for (const cookie of cookies.children) {
       const quantity = cookie.value;
       if (quantity === null || quantity === undefined || quantity === '')
@@ -53,6 +53,7 @@
     <div class="flex flex-col gap-6">
       <FormKit
         id="transaction-form"
+        ref="form"
         v-model="ordersStore.activeTransaction"
         type="form"
         :actions="false"
