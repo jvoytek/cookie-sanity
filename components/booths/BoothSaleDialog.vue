@@ -6,6 +6,7 @@
   const cookiesStore = useCookiesStore();
   const girlsStore = useGirlsStore();
   const formNode = useFormKitNodeById('booth-form');
+  const { convert12to24Hour } = useFormatHelpers();
 
   const inventoryTypeOptions = [
     { label: 'Troop Inventory', value: 'troop' },
@@ -89,6 +90,16 @@
 
         return time12hourRegex.test(value);
       },
+      timeOrder: (node) => {
+        const otherTime = node.at(
+          node.name === 'start_time' ? 'end_time' : 'start_time',
+        )?.value;
+        const time = convert12to24Hour(node.value);
+        const other = convert12to24Hour(otherTime);
+        if (!time || !other) return true;
+
+        return node.name === 'start_time' ? time <= other : other <= time;
+      },
     },
   };
 
@@ -114,11 +125,12 @@
         label: 'Start Time',
         key: 'start_time',
         placeholder: '9:00 AM',
-        validation: 'required|time12hour',
+        validation: 'required|time12hour|timeOrder',
         validationLabel: 'Start time',
         validationRules: '$validationRules',
         validationMessages: {
           time12hour: 'Please enter time in 12-hour format (e.g., 9:00 AM)',
+          timeOrder: 'Start time must not be after end time.',
         },
         wrapperClass: 'grid grid-cols-4 gap-4 items-center',
         labelClass: 'col-span-1',
@@ -132,11 +144,12 @@
         label: 'End Time',
         key: 'end_time',
         placeholder: '11:00 AM',
-        validation: 'required|time12hour',
+        validation: 'required|time12hour|timeOrder',
         validationLabel: 'End time',
         validationRules: '$validationRules',
         validationMessages: {
           time12hour: 'Please enter time in 12-hour format (e.g., 9:00 AM)',
+          timeOrder: 'Start time must not be after end time.',
         },
         wrapperClass: 'grid grid-cols-4 gap-4 items-center',
         labelClass: 'col-span-1',
