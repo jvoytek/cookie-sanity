@@ -283,6 +283,11 @@
         {{ girlsStore.getGirlNamesByIdList(slotProps.data.scouts_attending) }}
       </template>
     </Column>
+    <Column field="max_sellers" header="Maximum Sellers" sortable>
+      <template #body="slotProps">
+        {{ slotProps.data.max_sellers ?? 'No limit' }}
+      </template>
+    </Column>
     <Column field="inventory_type" header="Inventory Type" sortable>
       <template #body="slotProps">
         <Badge

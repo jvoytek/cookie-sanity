@@ -269,6 +269,7 @@ export type Database = {
           in_projections: boolean;
           inventory_type: string;
           location: string;
+          max_sellers: number | null;
           notes: string | null;
           other_receipts: number | null;
           predicted_cookies: Json | null;
@@ -291,6 +292,7 @@ export type Database = {
           in_projections?: boolean;
           inventory_type: string;
           location: string;
+          max_sellers?: number | null;
           notes?: string | null;
           other_receipts?: number | null;
           predicted_cookies?: Json | null;
@@ -313,6 +315,7 @@ export type Database = {
           in_projections?: boolean;
           inventory_type?: string;
           location?: string;
+          max_sellers?: number | null;
           notes?: string | null;
           other_receipts?: number | null;
           predicted_cookies?: Json | null;
@@ -840,6 +843,7 @@ export type Database = {
           created_at: string;
           id: number;
           profile: string;
+          publish_booth_sale_sign_ups: boolean;
           publish_girl_request_form: boolean | null;
           troop_number: string;
           year: number;
@@ -848,6 +852,7 @@ export type Database = {
           created_at?: string;
           id?: number;
           profile: string;
+          publish_booth_sale_sign_ups?: boolean;
           publish_girl_request_form?: boolean | null;
           troop_number?: string;
           year: number;
@@ -856,6 +861,7 @@ export type Database = {
           created_at?: string;
           id?: number;
           profile?: string;
+          publish_booth_sale_sign_ups?: boolean;
           publish_girl_request_form?: boolean | null;
           troop_number?: string;
           year?: number;
@@ -992,6 +998,14 @@ export type Database = {
       };
     };
     Functions: {
+      booth_signup_has_no_recorded_sales: {
+        Args: { p_cookies_sold: Json };
+        Returns: boolean;
+      };
+      get_public_booth_signup: {
+        Args: { p_season: number };
+        Returns: Json;
+      };
       is_admin: { Args: { p_profile_id: string }; Returns: boolean };
       is_season_collaborator: {
         Args: { p_profile_id: string; p_season_id: number };
@@ -1000,6 +1014,10 @@ export type Database = {
       is_season_owner: {
         Args: { p_profile_id: string; p_season_id: number };
         Returns: boolean;
+      };
+      save_public_booth_signups: {
+        Args: { p_season: number; p_seller: number; p_booth_ids: number[] };
+        Returns: undefined;
       };
     };
     Enums: {
