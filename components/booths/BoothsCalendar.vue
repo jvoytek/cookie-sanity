@@ -18,7 +18,6 @@
     type: 'upcoming' | 'past' | 'recorded' | 'archived';
   }>();
 
-  const boothsStore = useBoothsStore();
   const currentDate = ref(new Date());
   const period = ref('Month');
   const periodOptions = ['Week', 'Month'];
@@ -114,35 +113,12 @@
         }"
       >
         <div class="font-semibold">{{ format(day, 'd') }}</div>
-        <details
+        <BoothCalendarEvent
           v-for="sale in salesByDate[format(day, 'yyyy-MM-dd')] || []"
           :key="sale.id"
-          class="mt-2 p-2 rounded bg-surface-100 dark:bg-surface-800 text-sm"
-        >
-          <summary class="cursor-pointer">
-            <span class="font-semibold">{{ sale.location }}</span>
-            <span class="block">
-              {{ sale.start_time || 'Time not set'
-              }}<template v-if="sale.start_time && sale.end_time">
-                – {{ sale.end_time }}</template
-              >
-            </span>
-          </summary>
-          <div class="mt-2 flex flex-wrap gap-y-2">
-            <BoothSaleActions :sale="sale" :type="type" />
-          </div>
-          <label
-            v-if="type === 'upcoming' || type === 'past'"
-            class="flex items-center gap-2 mt-2"
-          >
-            <Checkbox
-              v-model="sale.in_projections"
-              binary
-              @change="boothsStore.upsertBoothSale(sale)"
-            />
-            Include in projections
-          </label>
-        </details>
+          :sale="sale"
+          :type="type"
+        />
       </div>
     </div>
   </div>
