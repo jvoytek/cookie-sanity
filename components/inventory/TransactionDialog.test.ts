@@ -139,4 +139,80 @@ describe('TransactionDialog', () => {
       });
     },
   );
+
+  it.each(['C2T', 'T2G'])(
+    'rounds and saves %s transactions after reopening the dialog',
+    async (type) => {
+      const store = reactive({
+        editTransactionDialogVisible: false,
+        activeTransaction: null as null | {
+          type: string;
+          auto_calculate_cookies: boolean;
+          cookies: { A: number };
+        },
+        transactionDialogFormSchema: {
+          value: [
+            { $formkit: 'checkbox', name: 'auto_calculate_cookies' },
+            {
+              $formkit: 'group',
+              name: 'cookies',
+              children: [{ $formkit: 'number', name: 'A', id: 'cookie-A' }],
+            },
+          ],
+        },
+      });
+      const saved = vi.fn(() => {
+        store.editTransactionDialogVisible = false;
+      });
+      vi.stubGlobal('useTransactionsStore', () => store);
+      vi.stubGlobal('useTransactionHelpers', () => ({
+        saveTransaction: saved,
+        hideDialog: () => (store.editTransactionDialogVisible = false),
+        cancelEditTransaction: vi.fn(),
+      }));
+
+      const wrapper = mount(TransactionDialog, {
+        attachTo: document.body,
+        global: {
+          plugins: [[plugin, defaultConfig()]],
+          stubs: {
+            Dialog: {
+              props: ['visible'],
+              template:
+                '<div v-if="visible"><slot /><slot name="footer" /></div>',
+            },
+            Button: {
+              props: ['label'],
+              template: '<button type="button">{{ label }}</button>',
+            },
+          },
+        },
+      });
+      onTestFinished(() => wrapper.unmount());
+
+      for (const closeButton of ['Cancel', 'Save', 'Save']) {
+        store.activeTransaction = {
+          type,
+          auto_calculate_cookies: false,
+          cookies: { A: 1 },
+        };
+        store.editTransactionDialogVisible = true;
+        await flushPromises();
+        await wrapper
+          .findAll('button')
+          .find((button) => button.text() === 'Round Up')!
+          .trigger('click');
+        await vi.waitFor(() =>
+          expect(store.activeTransaction?.cookies.A).toBe(12),
+        );
+        await wrapper
+          .findAll('button')
+          .find((button) => button.text() === closeButton)!
+          .trigger('click');
+        await flushPromises();
+        expect(store.editTransactionDialogVisible).toBe(false);
+      }
+      expect(saved).toHaveBeenCalledTimes(2);
+    },
+  );
 });
