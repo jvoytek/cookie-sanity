@@ -6,6 +6,7 @@
   const requestUrl = useRequestURL();
   const importDialogVisible = ref(false);
   const savingPublish = ref(false);
+
   const publishSignUps = computed({
     get: () => seasonsStore.currentSeason?.publish_booth_sale_sign_ups ?? false,
     set: async (value: boolean) => {
@@ -60,6 +61,9 @@
     }
   }
 
+  const view = ref('List');
+  const viewOptions = ['List', 'Calendar'];
+
   function openNew() {
     boothsStore.setActiveBoothSale(null);
     boothsStore.boothDialogVisible = true;
@@ -97,6 +101,7 @@
             />
           </template>
           <template #end>
+            <<<<<<< HEAD
             <div class="flex flex-wrap items-center gap-2">
               <label for="publish-booth-sign-ups">Publish Booth Sign-Ups</label>
               <ToggleSwitch
@@ -116,6 +121,14 @@
                 />
               </template>
             </div>
+            =======
+            <SelectButton
+              v-model="view"
+              :options="viewOptions"
+              :allow-empty="false"
+              aria-label="Booth sales view"
+            />
+            >>>>>>> develop
           </template>
         </Toolbar>
         <Tabs value="0">
@@ -144,21 +157,37 @@
           <TabPanels>
             <TabPanel value="0"
               ><BoothsDataTable
+                v-if="view === 'List'"
+                :booths="boothsStore.upcomingBoothSales"
+                type="upcoming" /><BoothsCalendar
+                v-else
                 :booths="boothsStore.upcomingBoothSales"
                 type="upcoming"
             /></TabPanel>
             <TabPanel value="2"
               ><BoothsDataTable
+                v-if="view === 'List'"
+                :booths="boothsStore.pastBoothSales"
+                type="past" /><BoothsCalendar
+                v-else
                 :booths="boothsStore.pastBoothSales"
                 type="past"
             /></TabPanel>
             <TabPanel value="3"
               ><BoothsDataTable
+                v-if="view === 'List'"
+                :booths="boothsStore.recordedBoothSales"
+                type="recorded" /><BoothsCalendar
+                v-else
                 :booths="boothsStore.recordedBoothSales"
                 type="recorded"
             /></TabPanel>
             <TabPanel value="4"
               ><BoothsDataTable
+                v-if="view === 'List'"
+                :booths="boothsStore.archivedBoothSales"
+                type="archived" /><BoothsCalendar
+                v-else
                 :booths="boothsStore.archivedBoothSales"
                 type="archived"
             /></TabPanel>
