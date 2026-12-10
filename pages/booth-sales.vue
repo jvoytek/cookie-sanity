@@ -99,10 +99,7 @@
               outlined
               @click="openImport"
             />
-          </template>
-          <template #end>
-            <<<<<<< HEAD
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 ml-6">
               <label for="publish-booth-sign-ups">Publish Booth Sign-Ups</label>
               <ToggleSwitch
                 v-model="publishSignUps"
@@ -110,25 +107,22 @@
                 :disabled="savingPublish || !signUpUrl"
               />
               <template v-if="publishSignUps && signUpUrl">
-                <a :href="signUpUrl" target="_blank" rel="noopener noreferrer">
-                  Open Sign-Up Link
-                </a>
                 <Button
-                  label="Copy Link"
+                  label="Copy Sign Up Link"
                   icon="pi pi-copy"
                   outlined
                   @click="copySignUpUrl"
                 />
               </template>
             </div>
-            =======
+          </template>
+          <template #end>
             <SelectButton
               v-model="view"
               :options="viewOptions"
               :allow-empty="false"
               aria-label="Booth sales view"
             />
-            >>>>>>> develop
           </template>
         </Toolbar>
         <Tabs value="0">

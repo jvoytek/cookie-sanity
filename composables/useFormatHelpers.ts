@@ -23,6 +23,16 @@ export const useFormatHelpers = () => {
     });
   };
 
+  const formatDateDayOfWeek = (dateString: string): string => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    });
+  };
+
   const formatTime = (timeString: string): string => {
     const [hours, minutes] = timeString.split(':');
     const time = new Date();
@@ -79,6 +89,7 @@ export const useFormatHelpers = () => {
     formatCurrency,
     formatCurrencyAccounting,
     formatDate,
+    formatDateDayOfWeek,
     formatTime,
     convert12to24Hour,
     convert24to12Hour,
