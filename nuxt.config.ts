@@ -34,7 +34,7 @@ export default defineNuxtConfig({
     redirectOptions: {
       login: '/login',
       callback: '/confirm',
-      exclude: ['/login', '/confirm', '/request'],
+      exclude: ['/login', '/confirm', '/request', '/booth-signups'],
     },
   },
   formkitPrimevue: {

@@ -80,6 +80,7 @@ describe('BoothSaleDialog time validation', () => {
           wrapper.text().match(/Start time must not be after end time\./g),
         ).toHaveLength(2);
       });
+
       expect(store.insertBoothSale).not.toHaveBeenCalled();
       expect(store.upsertBoothSale).not.toHaveBeenCalled();
       expect(store.boothDialogVisible).toBe(true);
@@ -146,5 +147,104 @@ describe('BoothSaleDialog time validation', () => {
       ),
     );
     expect(store.insertBoothSale).not.toHaveBeenCalled();
+  });
+});
+
+describe('BoothSaleDialog seller capacity', () => {
+  async function prepareDialog(id?: number) {
+    const dialog = mountDialog(id);
+    await flushPromises();
+    const form = getNode('booth-form')!;
+    await form.at('start_time')!.input('9:00 AM');
+    return { ...dialog, form };
+  }
+
+  it.each([undefined, 123])(
+    'revalidates when scouts change or the maximum is lowered (id: %s)',
+    async (id) => {
+      const { wrapper, store, save, form } = await prepareDialog(id);
+      const maximum = form.at('max_sellers')!;
+      const scouts = form.at('scouts_attending')!;
+      await maximum.input(2);
+      await scouts.input([1, 2]);
+      await maximum.input(1);
+      await save().trigger('click');
+      await vi.waitFor(() =>
+        expect(wrapper.text()).toContain(
+          'Maximum sellers must be at least the number of scouts attending.',
+        ),
+      );
+      expect(store.insertBoothSale).not.toHaveBeenCalled();
+      expect(store.upsertBoothSale).not.toHaveBeenCalled();
+      expect(store.boothDialogVisible).toBe(true);
+      await scouts.input([1]);
+      await vi.waitFor(() =>
+        expect(wrapper.text()).not.toContain(
+          'Maximum sellers must be at least the number of scouts attending.',
+        ),
+      );
+      await scouts.input([1, 2]);
+      await save().trigger('click');
+      await vi.waitFor(() =>
+        expect(wrapper.text()).toContain(
+          'Maximum sellers must be at least the number of scouts attending.',
+        ),
+      );
+      await maximum.input(2);
+      await save().trigger('click');
+      await vi.waitFor(() =>
+        expect(
+          id ? store.upsertBoothSale : store.insertBoothSale,
+        ).toHaveBeenCalledOnce(),
+      );
+    },
+  );
+
+  it.each([-1, 1.5])('rejects invalid maximum %s', async (value) => {
+    const { store, save, form } = await prepareDialog();
+    await form.at('max_sellers')!.input(value);
+    await save().trigger('click');
+    await flushPromises();
+    expect(store.insertBoothSale).not.toHaveBeenCalled();
+  });
+
+  it.each([null, 0])(
+    'allows a maximum of %s with no selected scouts',
+    async (value) => {
+      const { store, save, form } = await prepareDialog();
+      await form.at('max_sellers')!.input(value);
+      await save().trigger('click');
+      await vi.waitFor(() =>
+        expect(store.insertBoothSale).toHaveBeenCalledOnce(),
+      );
+      expect(store.insertBoothSale.mock.calls[0][0].max_sellers).toBe(value);
+    },
+  );
+
+  it('allows unlimited sellers when maximum is blank', async () => {
+    const { store, save, form } = await prepareDialog();
+    await form.at('scouts_attending')!.input([1, 2]);
+    await form.at('max_sellers')!.input('');
+    await save().trigger('click');
+    await vi.waitFor(() =>
+      expect(store.insertBoothSale).toHaveBeenCalledOnce(),
+    );
+    expect(store.insertBoothSale.mock.calls[0][0].max_sellers).toBeNull();
+  });
+
+  it('guards the save handler even if form validation is bypassed', async () => {
+    const { wrapper, store } = await prepareDialog();
+    Object.assign(store.activeBoothSale, {
+      max_sellers: 1,
+      scouts_attending: [1, 2],
+    });
+    await (
+      wrapper.vm as unknown as { saveBoothSale: () => Promise<void> }
+    ).saveBoothSale();
+    expect(store.insertBoothSale).not.toHaveBeenCalled();
+    expect(store.boothDialogVisible).toBe(true);
+    expect(wrapper.text()).toContain(
+      'Maximum sellers must be a nonnegative integer and at least the number of scouts attending.',
+    );
   });
 });

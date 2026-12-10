@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS "public"."seasons" (
     "troop_number" character varying DEFAULT '0000'::character varying NOT NULL,
     "profile" "uuid" NOT NULL,
     "year" int NOT NULL,
-    "publish_girl_request_form" boolean DEFAULT false
+    "publish_girl_request_form" boolean DEFAULT false,
+    "publish_booth_sale_sign_ups" boolean DEFAULT false NOT NULL
 );
 
 
