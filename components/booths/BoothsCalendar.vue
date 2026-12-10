@@ -94,14 +94,14 @@
   </div>
   <div class="overflow-x-auto">
     <div
-      class="grid grid-cols-7 min-w-[700px] border-t border-l border-surface-200 dark:border-surface-700"
+      class="grid grid-cols-7 border-t border-l border-surface-200 dark:border-surface-700"
     >
       <div
         v-for="day in days.slice(0, 7)"
         :key="format(day, 'yyyy-MM-dd')"
         class="p-2 text-center font-semibold border-r border-b border-surface-200 dark:border-surface-700"
       >
-        {{ format(day, 'EEEE') }}
+        {{ format(day, 'EEE') }}
       </div>
       <div
         v-for="day in days"

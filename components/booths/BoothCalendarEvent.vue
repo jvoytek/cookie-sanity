@@ -26,8 +26,11 @@
         aria-haspopup="dialog"
         @click="popover.toggle($event)"
       >
-        <span class="font-semibold">{{ sale.location }}</span>
-        <span class="block">
+        <span class="font-semibold hidden md:block">{{ sale.location }}</span>
+        <span class="font-semibold block md:hidden"
+          >{{ sale.location.slice(0, 1) }}.</span
+        >
+        <span class="hidden md:block">
           {{ sale.start_time || 'Time not set'
           }}<template v-if="sale.start_time && sale.end_time">
             – {{ sale.end_time }}</template
@@ -43,7 +46,7 @@
           – {{ sale.end_time }}</template
         >
       </div>
-      <div class="mt-2 flex flex-wrap gap-y-2">
+      <div class="mt-2">
         <BoothSaleActions :sale="sale" :type="type" />
       </div>
       <label

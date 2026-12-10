@@ -317,7 +317,8 @@ export const useBoothsStore = defineStore('booths', () => {
       .from('booth_sales')
       .select(`*`)
       .eq('season', seasonsStore.currentSeason?.id ?? 0)
-      .order('sale_date', { ascending: true });
+      .order('sale_date', { ascending: true })
+      .order('start_time', { ascending: true });
   };
 
   const _supabaseInsertBoothSale = async (boothSale: BoothSale) => {

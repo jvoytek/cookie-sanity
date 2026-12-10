@@ -165,7 +165,7 @@
     @click="menu.toggle($event)"
   />
   <Menu ref="menu" :model="moreActions" :popup="true" />
-  <div v-if="type !== 'archived'" class="inline-block mr-2">
+  <div v-if="type !== 'archived'" class="block mr-2">
     <BoothSaleAddToCalendarButton :booth-sale="sale" />
   </div>
 </template>
