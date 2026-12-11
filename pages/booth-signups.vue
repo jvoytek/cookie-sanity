@@ -356,29 +356,17 @@
                               : 'pt-5 pb-5 border-t border-solid border-gray-200'
                           "
                         >
-                          <div class="font-semibold">
-                            <i
-                              v-if="booth.scouts_attending.includes(sellerId)"
-                              class="pi pi-check-square text-green-600 mr-2"
-                            />{{ booth.location }}
-                          </div>
+                          <BoothSaleListItem
+                            :location="booth.location"
+                            :date="booth.sale_date"
+                            :start_time="formatTime(booth.start_time)"
+                            :end_time="formatTime(booth.end_time)"
+                            :scouts_attending_ids="booth.scouts_attending"
+                            :scouts_attending="attendingNames(booth).join(', ')"
+                            :sellerId="sellerId"
+                            :max_sellers="booth.max_sellers"
+                          />
                           <div>
-                            {{ formatDateDayOfWeek(booth.sale_date) }}<br />
-                            <span v-if="booth.start_time">{{
-                              formatTime(booth.start_time)
-                            }}</span>
-                            <template v-if="booth.start_time && booth.end_time">
-                              – {{ formatTime(booth.end_time) }}</template
-                            ><br />
-                            Signed Up:
-                            {{ attendingNames(booth).join(', ') || 'None yet'
-                            }}<br />
-                            Spots Left:
-                            {{
-                              remaining(booth) === null
-                                ? 'Unlimited'
-                                : remaining(booth)
-                            }}<br />
                             <span
                               v-if="booth.scouts_attending.includes(sellerId)"
                               class="font-medium text-green-600"

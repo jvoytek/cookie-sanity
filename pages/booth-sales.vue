@@ -89,21 +89,22 @@
         <Toolbar class="mb-6">
           <template #start>
             <Button
-              label="New Booth Sale"
+              :label="!isMobile ? 'New Booth Sale' : ''"
               icon="pi pi-plus"
               severity="secondary"
               class="mr-2"
               @click="openNew"
             />
             <Button
+              v-if="!isMobile"
               label="Import"
               icon="pi pi-upload"
               severity="secondary"
               outlined
               @click="openImport"
             />
-            <div class="flex flex-wrap items-center gap-2 ml-6">
-              <label for="publish-booth-sign-ups">Publish Booth Sign-Ups</label>
+            <div class="flex flex-wrap items-center gap-2 ml-2">
+              <label for="publish-booth-sign-ups">Publish Sign-Ups</label>
               <ToggleSwitch
                 v-model="publishSignUps"
                 input-id="publish-booth-sign-ups"
@@ -111,7 +112,7 @@
               />
               <template v-if="publishSignUps && signUpUrl">
                 <Button
-                  label="Copy Sign Up Link"
+                  :label="!isMobile ? 'Copy Link' : ''"
                   icon="pi pi-copy"
                   outlined
                   @click="copySignUpUrl"
