@@ -6,7 +6,9 @@
   loading.value = true;
 
   const ordersStore = useTransactionsStore();
+  const cookiesStore = useCookiesStore();
   const transactionHelpers = useTransactionHelpers();
+  const neededCookiesInfo = ref();
 
   loading.value = false;
 
@@ -16,6 +18,51 @@
       'troop',
     );
   }
+
+  function openNeededCookies(
+    projection:
+      | 'afterPending'
+      | 'afterPendingIncludingRequests'
+      | 'afterPendingIncludingBooths',
+  ) {
+    const cookies = Object.fromEntries(
+      cookiesStore
+        .allCookiesWithInventoryTotals(true)
+        .filter((cookie) => !cookie.is_virtual)
+        .map((cookie) => [
+          cookie.abbreviation,
+          Math.max(0, -(cookie[projection] || 0)),
+        ]),
+    );
+    transactionHelpers.editTransaction(
+      {
+        status: 'pending',
+        type: 'C2T',
+        auto_calculate_cookies: false,
+        cookies,
+        total_cookies: Object.values(cookies).reduce(
+          (sum, quantity) => sum + quantity,
+          0,
+        ),
+      },
+      'troop',
+    );
+  }
+
+  const neededCookiesOptions = [
+    {
+      label: 'Add needed cookies (after pending)',
+      command: () => openNeededCookies('afterPending'),
+    },
+    {
+      label: 'Add needed cookies (including requests)',
+      command: () => openNeededCookies('afterPendingIncludingRequests'),
+    },
+    {
+      label: 'Add needed cookies (including booths)',
+      command: () => openNeededCookies('afterPendingIncludingBooths'),
+    },
+  ];
 </script>
 
 <template>
@@ -24,13 +71,15 @@
       <h5>Troop Inventory</h5>
       <Toolbar class="mb-6">
         <template #start>
-          <Button
-            label="New Troop Transaction"
-            icon="pi pi-plus"
-            severity="secondary"
-            class="mr-2"
-            @click="openNew"
-          />
+          <div class="flex flex-wrap items-center gap-2">
+            <SplitButton
+              label="New Troop Transaction"
+              icon="pi pi-plus"
+              severity="secondary"
+              :model="neededCookiesOptions"
+              @click="openNew"
+            />
+          </div>
         </template>
       </Toolbar>
       <ClientOnly>
