@@ -65,6 +65,11 @@ Other things to include:
    SUPABASE_ANON_KEY=your-local-anon-key
    ```
 
+   For collaborator invitations, add the app's `/confirm` callback with query
+   strings (for example `https://your-app.example/confirm**`) to the Supabase
+   Authentication redirect URL allow list. Invitation links grant one-time
+   access to a season, so share them privately and delete unwanted invitations.
+
    5. Exit Insert Mode
 
    Press `Esc` to return to normal mode.

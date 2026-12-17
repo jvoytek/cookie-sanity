@@ -4,9 +4,11 @@ import AuthForm from '@/components/auth/AuthForm.vue';
 
 // Mock Supabase client
 const mockSignInWithOtp = vi.fn();
+const mockSignInWithOAuth = vi.fn();
 const mockSupabaseClient = {
   auth: {
     signInWithOtp: mockSignInWithOtp,
+    signInWithOAuth: mockSignInWithOAuth,
   },
 };
 
@@ -14,6 +16,9 @@ vi.stubGlobal(
   'useSupabaseClient',
   vi.fn(() => mockSupabaseClient),
 );
+vi.stubGlobal('useRuntimeConfig', () => ({
+  public: { appHostName: 'http://localhost:3000' },
+}));
 global.alert = vi.fn();
 
 describe('AuthForm', () => {
@@ -75,5 +80,43 @@ describe('AuthForm', () => {
     // Form should have submit prevention
     const form = wrapper.find('form');
     expect(form.exists()).toBe(true);
+  });
+
+  it('preserves the invitation in the email callback', async () => {
+    mockSignInWithOtp.mockResolvedValue({ error: null });
+    const wrapper = mount(AuthForm, {
+      props: { invitationId: '12345678-1234-1234-1234-123456789abc' },
+      global: { stubs: { InputText: true, Divider: true } },
+    });
+    await wrapper.find('form').trigger('submit');
+    const callback = new URL(
+      mockSignInWithOtp.mock.calls[0][0].options.emailRedirectTo,
+    );
+    expect(callback.pathname).toBe('/confirm');
+    expect(callback.searchParams.get('invitation')).toBe(
+      '12345678-1234-1234-1234-123456789abc',
+    );
+  });
+
+  it('preserves the invitation in social sign-in callbacks', async () => {
+    mockSignInWithOAuth.mockResolvedValue({ error: null });
+    const wrapper = mount(AuthForm, {
+      props: { invitationId: '12345678-1234-1234-1234-123456789abc' },
+      global: { stubs: { InputText: true, Divider: true } },
+    });
+    const buttons = wrapper.findAll('button');
+    await buttons
+      .find((button) => button.text().includes('Google'))
+      ?.trigger('click');
+    await buttons
+      .find((button) => button.text().includes('GitHub'))
+      ?.trigger('click');
+    expect(mockSignInWithOAuth).toHaveBeenCalledTimes(2);
+    for (const [options] of mockSignInWithOAuth.mock.calls) {
+      const callback = new URL(options.options.redirectTo);
+      expect(callback.searchParams.get('invitation')).toBe(
+        '12345678-1234-1234-1234-123456789abc',
+      );
+    }
   });
 });

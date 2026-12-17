@@ -11,7 +11,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     '/settings',
     '/booth-signups',
   ];
-  if (excludedRoutes.includes(to.path)) {
+  if (excludedRoutes.includes(to.path) || to.path.startsWith('/invitation/')) {
     return;
   }
 
