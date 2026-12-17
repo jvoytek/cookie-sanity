@@ -299,6 +299,11 @@
           <div class="col-span-12">
             <div class="card">
               <h5>Booth Signups</h5>
+              <p>
+                Choose a scout and check the box next to the booth you'd like to
+                sign up for. You cannot undo sign ups once you save. Contact
+                your troop leader to make changes to existing sign ups.
+              </p>
               <p v-if="seasonId === null">A valid season link is required.</p>
               <p v-else-if="loading && !data">Loading booth signups...</p>
               <p v-if="errorMessage" role="alert" class="text-red-600 mb-4">
@@ -367,12 +372,19 @@
                             :max_sellers="booth.max_sellers"
                           />
                           <div>
-                            <span
+                            <div
                               v-if="booth.scouts_attending.includes(sellerId)"
                               class="font-medium text-green-600"
                             >
                               This seller is already signed up for this booth.
-                            </span>
+                              To make a change, please contact your troop
+                              leader.
+                              <div class="block mr-2">
+                                <BoothSaleAddToCalendarButton
+                                  :booth-sale="booth"
+                                />
+                              </div>
+                            </div>
                             <span
                               v-else-if="remaining(booth) === 0"
                               class="font-medium"
