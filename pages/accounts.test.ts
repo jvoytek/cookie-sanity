@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
 import AccountsPage from '@/pages/accounts.vue';
-import type { Girl } from '@/types/types';
+import type { Girl, GirlAccountSummary } from '@/types/types';
 
 describe('AccountsPage', () => {
   beforeEach(() => {
@@ -229,5 +229,107 @@ describe('AccountsPage', () => {
     expect(wrapper.text()).toContain(
       'View and manage scout account balances and payments',
     );
+  });
+
+  it('copies a selected girl account summary as an ASCII table', async () => {
+    const account: GirlAccountSummary = {
+      girl: {
+        id: 1,
+        first_name: 'Alice',
+        last_name: 'Smith',
+        profile: 'test-profile-id',
+        season: 1,
+      } as Girl,
+      distributedValue: 25,
+      paymentsReceived: 5,
+      balance: 20,
+      status: 'Balance Due',
+      totalAllCookiesDistributed: 6,
+      totalDirectShipCookies: 2,
+      totalVirtualCookiesDistributed: 0,
+      totalPhysicalCookiesDistributed: 6,
+      cookieTotalsByVariety: { ABC: 6 },
+      estimatedSales: 1234,
+      girlPaymentsList: [],
+      cookieSummary: {
+        directShipped: { ABC: 2 },
+        directShippedTotals: { ABC: 0 },
+        countDirectShipped: 2,
+        girlDelivery: { ABC: 4 },
+        girlDeliveryTotals: { ABC: -25 },
+        countGirlDelivery: 4,
+        boothSales: {},
+        boothSalesTotals: {},
+        countBoothSales: 0,
+        virtualBoothSales: {},
+        virtualBoothSalesTotals: {},
+        countVirtualBoothSales: 0,
+        countAllPackages: 6,
+        totalDue: 25,
+      },
+    };
+    const pinia = createTestingPinia();
+    vi.stubGlobal('useAccountsStore', () => ({
+      getGirlAccountById: vi.fn(() => account),
+    }));
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const toast = { add: vi.fn() };
+    vi.stubGlobal('useToast', () => toast);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+    const wrapper = mount(AccountsPage, {
+      global: {
+        plugins: [pinia],
+        stubs: {
+          Toolbar: { template: '<div><slot name="start"/></div>' },
+          Button: {
+            emits: ['click'],
+            props: ['label'],
+            template: '<button @click="$emit(\'click\')">{{ label }}</button>',
+          },
+          Select: true,
+          AccountSummaryWidget: true,
+          AccountBalancesTable: true,
+          AccountDetailWidget: true,
+          AccountSummaryTable: true,
+          PaymentsDataTable: true,
+          PaymentDialog: true,
+          ImportPaymentsDialog: true,
+        },
+      },
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const vm = wrapper.vm as any;
+
+    expect(
+      wrapper
+        .findAll('button')
+        .some((button) => button.text() === 'Copy Summary'),
+    ).toBe(false);
+
+    vm.selectedAccount = 1;
+    await wrapper.vm.$nextTick();
+    const expectedText = vm.createAccountSummaryText();
+    const copyButton = wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Copy Summary');
+
+    expect(copyButton).toBeDefined();
+    await copyButton!.trigger('click');
+
+    expect(toast.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'success' }),
+    );
+    expect(writeText).toHaveBeenCalledOnce();
+    const copiedText = writeText.mock.calls[0][0];
+    expect(copiedText).toBe(expectedText);
+    expect(copiedText).toContain('Cookie Account Summary - Alice Smith');
+    expect(copiedText).toContain('Still Due: $20');
+    expect(copiedText).toContain('Payments: $5');
+    expect(copiedText).toContain('Estimated Sales: 1,234');
+    expect(copiedText).toContain('| Category');
+    expect(copiedText).toContain('| Direct Shipped');
+    expect(copiedText).toContain('| Still Due');
+    expect(copiedText).toContain('+');
   });
 });

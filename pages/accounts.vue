@@ -1,7 +1,12 @@
 <script setup lang="ts">
+  import { formatPersonDisplayName } from '@/shared/utils/personDisplay';
+
   const girlsStore = useGirlsStore();
+  const cookiesStore = useCookiesStore();
   const paymentHelpers = usePaymentHelpers();
   const accountsStore = useAccountsStore();
+  const formatHelpers = useFormatHelpers();
+  const toast = useToast();
 
   const route = useRoute();
 
@@ -88,6 +93,139 @@
       window.open(printUrl, '_blank');
     }
   }
+
+  function formatAsciiTable(headers: string[], rows: string[][]) {
+    const widths = headers.map((header, index) =>
+      Math.max(header.length, ...rows.map((row) => row[index].length)),
+    );
+    const divider = `+${widths.map((width) => '-'.repeat(width + 2)).join('+')}+`;
+    const formatRow = (row: string[]) =>
+      `| ${row.map((cell, index) => cell.padEnd(widths[index])).join(' | ')} |`;
+
+    return [
+      divider,
+      formatRow(headers),
+      divider,
+      ...rows.flatMap((row) => [formatRow(row), divider]),
+    ].join('\n');
+  }
+
+  function createAccountSummaryText() {
+    const account = girlAccount.value;
+    const summary = account.cookieSummary;
+    const cookies = cookiesStore.allCookies;
+    const currencyRow = (label: string, totals: Record<string, number>) => [
+      label,
+      ...cookies.map((cookie) =>
+        formatHelpers.formatCurrency(totals[cookie.abbreviation] || 0),
+      ),
+      formatHelpers.formatCurrency(0),
+    ];
+    const rows = [
+      [
+        'Direct Shipped',
+        ...cookies.map(
+          (cookie) => `${summary.directShipped[cookie.abbreviation] || 0}`,
+        ),
+        `${summary.countDirectShipped || 0}`,
+      ],
+      currencyRow('Direct Shipped ($)', summary.directShippedTotals),
+      [
+        'Booth Sales',
+        ...cookies.map(
+          (cookie) => `${summary.boothSales[cookie.abbreviation] || 0}`,
+        ),
+        `${summary.countBoothSales || 0}`,
+      ],
+      currencyRow('Booth Sales ($)', summary.boothSalesTotals),
+      [
+        'Virtual Booth Sales',
+        ...cookies.map(
+          (cookie) => `${summary.virtualBoothSales[cookie.abbreviation] || 0}`,
+        ),
+        `${summary.countVirtualBoothSales || 0}`,
+      ],
+      currencyRow('Virtual Booth Sales ($)', summary.virtualBoothSalesTotals),
+      [
+        'Girl Delivery',
+        ...cookies.map(
+          (cookie) => `${summary.girlDelivery[cookie.abbreviation] || 0}`,
+        ),
+        `${summary.countGirlDelivery || 0}`,
+      ],
+      [
+        'Girl Delivery ($)',
+        ...cookies.map((cookie) =>
+          formatHelpers.formatCurrency(
+            (summary.girlDeliveryTotals[cookie.abbreviation] || 0) * -1,
+          ),
+        ),
+        formatHelpers.formatCurrency(summary.totalDue || 0),
+      ],
+      [
+        'Total # Packages',
+        ...cookies.map(() => ''),
+        `${summary.countAllPackages || 0}`,
+      ],
+      [
+        'Total Due',
+        ...cookies.map(() => ''),
+        formatHelpers.formatCurrency(summary.totalDue || 0),
+      ],
+      [
+        'Payments',
+        ...cookies.map(() => ''),
+        formatHelpers.formatCurrency(account.paymentsReceived),
+      ],
+      [
+        'Still Due',
+        ...cookies.map(() => ''),
+        formatHelpers.formatCurrency(account.balance),
+      ],
+    ];
+    const table = formatAsciiTable(
+      ['Category', ...cookies.map((cookie) => cookie.abbreviation), 'Total'],
+      rows,
+    );
+
+    return [
+      `Cookie Account Summary - ${formatPersonDisplayName(account.girl)}`,
+      `Still Due: ${formatHelpers.formatCurrency(account.balance)}`,
+      `Payments: ${formatHelpers.formatCurrency(account.paymentsReceived)}`,
+      `Estimated Sales: ${account.estimatedSales.toLocaleString()}`,
+      '',
+      table,
+    ].join('\n');
+  }
+
+  async function copyAccountSummary() {
+    if (!navigator.clipboard) {
+      toast.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Clipboard API not available in this browser',
+        life: 3000,
+      });
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(createAccountSummaryText());
+      toast.add({
+        severity: 'success',
+        summary: 'Copied',
+        detail: 'Account summary copied to clipboard',
+        life: 3000,
+      });
+    } catch {
+      toast.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Failed to copy account summary to clipboard',
+        life: 3000,
+      });
+    }
+  }
 </script>
 
 <template>
@@ -120,6 +258,14 @@
               severity="secondary"
               class="mr-2"
               @click="openPrintReport"
+            />
+            <Button
+              v-if="isGirlView"
+              label="Copy Summary"
+              icon="pi pi-copy"
+              severity="secondary"
+              class="mr-2"
+              @click="copyAccountSummary"
             />
             <Button
               v-if="isGirlView"
