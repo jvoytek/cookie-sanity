@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { AsciiTable3 } from 'ascii-table3';
   import { formatPersonDisplayName } from '@/shared/utils/personDisplay';
 
   const girlsStore = useGirlsStore();
@@ -94,22 +95,6 @@
     }
   }
 
-  function formatAsciiTable(headers: string[], rows: string[][]) {
-    const widths = headers.map((header, index) =>
-      Math.max(header.length, ...rows.map((row) => row[index].length)),
-    );
-    const divider = `+${widths.map((width) => '-'.repeat(width + 2)).join('+')}+`;
-    const formatRow = (row: string[]) =>
-      `| ${row.map((cell, index) => cell.padEnd(widths[index])).join(' | ')} |`;
-
-    return [
-      divider,
-      formatRow(headers),
-      divider,
-      ...rows.flatMap((row) => [formatRow(row), divider]),
-    ].join('\n');
-  }
-
   function createAccountSummaryText() {
     const account = girlAccount.value;
     const summary = account.cookieSummary;
@@ -183,10 +168,14 @@
         formatHelpers.formatCurrency(account.balance),
       ],
     ];
-    const table = formatAsciiTable(
-      ['Category', ...cookies.map((cookie) => cookie.abbreviation), 'Total'],
-      rows,
-    );
+    const table = new AsciiTable3()
+      .setHeading(
+        'Category',
+        ...cookies.map((cookie) => cookie.abbreviation),
+        'Total',
+      )
+      .addRowMatrix(rows)
+      .toString();
 
     return [
       `Cookie Account Summary - ${formatPersonDisplayName(account.girl)}`,

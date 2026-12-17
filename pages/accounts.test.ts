@@ -327,9 +327,23 @@ describe('AccountsPage', () => {
     expect(copiedText).toContain('Still Due: $20');
     expect(copiedText).toContain('Payments: $5');
     expect(copiedText).toContain('Estimated Sales: 1,234');
-    expect(copiedText).toContain('| Category');
-    expect(copiedText).toContain('| Direct Shipped');
-    expect(copiedText).toContain('| Still Due');
-    expect(copiedText).toContain('+');
+    const tableLines = copiedText
+      .split('\n')
+      .filter((line: string) => line.startsWith('|'));
+    const cells = tableLines.map((line: string) =>
+      line
+        .split('|')
+        .slice(1, -1)
+        .map((cell) => cell.trim()),
+    );
+    expect(cells).toContainEqual(['Category', 'ABC', 'DEF', 'Total']);
+    expect(cells).toContainEqual(['Direct Shipped', '2', '0', '2']);
+    expect(cells).toContainEqual(['Girl Delivery ($)', '$25', '$0', '$25']);
+    expect(cells).toContainEqual(['Still Due', '', '', '$20']);
+    const columnBoundaries = (line: string) =>
+      [...line.matchAll(/\|/g)].map((match) => match.index);
+    for (const line of tableLines) {
+      expect(columnBoundaries(line)).toEqual(columnBoundaries(tableLines[0]));
+    }
   });
 });
