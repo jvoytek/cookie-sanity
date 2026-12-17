@@ -69,6 +69,7 @@ Other things to include:
    strings (for example `https://your-app.example/confirm**`) to the Supabase
    Authentication redirect URL allow list. Invitation links grant one-time
    access to a season, so share them privately and delete unwanted invitations.
+   New email accounts are connected when their email address is confirmed.
 
    5. Exit Insert Mode
 

@@ -8,6 +8,7 @@ create schema auth;
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
+create table auth.users (id uuid primary key, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
 create table public.profiles (id uuid primary key);
 create table public.seasons (
   id bigint primary key, profile uuid not null references public.profiles(id),
@@ -29,6 +30,7 @@ create policy season_select on public.seasons for select to authenticated using 
 grant select, update on public.seasons to authenticated;
 
 \ir ../../supabase/migrations/20261217180000_collaborator_invitations.sql
+\ir ../../supabase/migrations/20261217190000_confirm_collaborator_invitations.sql
 
 create function public.assert_true(value boolean, message text) returns void language plpgsql as $$
 begin
@@ -59,6 +61,9 @@ select public.assert_true(not has_table_privilege('authenticated', 'public.invit
 select public.assert_true(not has_table_privilege('authenticated', 'public.invitations', 'truncate'), 'no truncate');
 select public.assert_true(not has_column_privilege('authenticated', 'public.invitations', 'id', 'insert'), 'cannot choose IDs');
 select public.assert_true(not has_function_privilege('anon', 'public.redeem_collaborator_invitation(uuid)', 'execute'), 'anonymous cannot redeem');
+select public.assert_true(not has_function_privilege('authenticated', 'public.redeem_collaborator_invitation_for_user(uuid,uuid)', 'execute'), 'clients cannot choose the redemption user');
+select public.assert_true(not has_function_privilege('anon', 'public.redeem_collaborator_invitation_for_user(uuid,uuid)', 'execute'), 'anonymous cannot call internal redemption');
+select public.assert_true(not has_function_privilege('authenticated', 'public.redeem_collaborator_invitation_on_confirmation()', 'execute'), 'trigger function not client callable');
 set local role anon;
 select public.assert_true(
   (select row_to_json(i)::jsonb from public.get_collaborator_invitation('10000000-0000-4000-8000-000000000001') i)
@@ -86,7 +91,7 @@ select public.expect_failure($q$insert into public.invitations (season_id, first
 delete from public.invitations where season_id = 1;
 select public.expect_failure($q$update public.seasons set profile = '00000000-0000-0000-0000-000000000002' where id = 1$q$);
 select public.assert_true(public.redeem_collaborator_invitation('10000000-0000-4000-8000-000000000001') = 1, 'redemption returns season');
-select public.expect_failure($q$select public.redeem_collaborator_invitation('10000000-0000-4000-8000-000000000001')$q$);
+select public.assert_true(public.redeem_collaborator_invitation('10000000-0000-4000-8000-000000000001') = 1, 'same-user redemption is idempotent');
 select public.expect_failure($q$select public.redeem_collaborator_invitation('10000000-0000-4000-8000-000000000002')$q$);
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000099', true);
 select public.expect_failure($q$select public.redeem_collaborator_invitation('10000000-0000-4000-8000-000000000002')$q$);
@@ -99,4 +104,77 @@ select public.assert_true((select used_at is not null and used_by = '00000000-00
 select public.assert_true((select used_at is null and used_by is null from public.invitations where id = '10000000-0000-4000-8000-000000000002'), 'failed redemption does not consume');
 select public.assert_true((select count(*) = 1 from public.invitations where id = '10000000-0000-4000-8000-000000000003'), 'other owner cannot delete invitation');
 select public.assert_true((select count(*) = 0 from public.get_collaborator_invitation('10000000-0000-4000-8000-000000000001')), 'used invitation hidden');
+
+-- Exercise real auth.users updates as a restricted auth-service role.
+insert into public.profiles
+select ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
+from generate_series(10, 19) n;
+insert into public.invitations (id, season_id, first_name, last_name) values
+  ('20000000-0000-4000-8000-000000000001', 1, 'Signup', 'Success'),
+  ('20000000-0000-4000-8000-000000000002', 1, 'Revoked', 'Signup'),
+  ('20000000-0000-4000-8000-000000000003', 1, 'Duplicate', 'Signup'),
+  ('20000000-0000-4000-8000-000000000004', 1, 'Missing', 'Profile'),
+  ('20000000-0000-4000-8000-000000000005', 1, 'Owner', 'Signup'),
+  ('20000000-0000-4000-8000-000000000006', 1, 'Existing', 'Signin'),
+  ('20000000-0000-1000-8000-000000000007', 1, 'Not', 'Random'),
+  ('20000000-0000-4000-8000-000000000008', 1, 'Forced', 'Failure');
+alter table public.invitations add constraint test_redemption_failure
+  check (id <> '20000000-0000-4000-8000-000000000008' or used_at is null);
+delete from public.invitations where id = '20000000-0000-4000-8000-000000000002';
+insert into auth.users (id, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000010', null, '{"collaborator_invitation_id":"20000000-0000-4000-8000-000000000001"}'),
+  ('00000000-0000-0000-0000-000000000011', null, '{"collaborator_invitation_id":"20000000-0000-4000-8000-000000000002"}'),
+  ('00000000-0000-0000-0000-000000000012', null, '{"collaborator_invitation_id":"10000000-0000-4000-8000-000000000001"}'),
+  ('00000000-0000-0000-0000-000000000002', null, '{"collaborator_invitation_id":"20000000-0000-4000-8000-000000000003"}'),
+  ('00000000-0000-0000-0000-000000000020', null, '{"collaborator_invitation_id":"20000000-0000-4000-8000-000000000004"}'),
+  ('00000000-0000-0000-0000-000000000001', null, '{"collaborator_invitation_id":"20000000-0000-4000-8000-000000000005"}'),
+  ('00000000-0000-0000-0000-000000000013', null, '{"collaborator_invitation_id":"not-a-uuid"}'),
+  ('00000000-0000-0000-0000-000000000014', null, '{}'),
+  ('00000000-0000-0000-0000-000000000015', now(), '{"collaborator_invitation_id":"20000000-0000-4000-8000-000000000006"}'),
+  ('00000000-0000-0000-0000-000000000016', null, '{"collaborator_invitation_id":"20000000-0000-1000-8000-000000000007"}'),
+  ('00000000-0000-0000-0000-000000000017', null, '{"collaborator_invitation_id":"20000000-0000-4000-8000-000000000099"}'),
+  ('00000000-0000-0000-0000-000000000018', null, '{"collaborator_invitation_id":123}'),
+  ('00000000-0000-0000-0000-000000000019', null, '{"collaborator_invitation_id":"20000000-0000-4000-8000-000000000008"}');
+select public.assert_true((select count(*) = 0 from public.season_collaborators where profile_id = '00000000-0000-0000-0000-000000000010'), 'signup alone does not redeem');
+select public.assert_true((select used_at is null from public.invitations where id = '20000000-0000-4000-8000-000000000001'), 'invitation remains active before confirmation');
+
+grant usage on schema auth to service_role;
+grant select, update on auth.users to service_role;
+set local role service_role;
+-- A misleading session identity must not choose the recipient.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+update auth.users set raw_user_meta_data = raw_user_meta_data where id = '00000000-0000-0000-0000-000000000010';
+reset role;
+select public.assert_true((select used_at is null from public.invitations where id = '20000000-0000-4000-8000-000000000001'), 'metadata update before confirmation does not redeem');
+set local role service_role;
+update auth.users set email_confirmed_at = now() where email_confirmed_at is null;
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-000000000015';
+reset role;
+
+select public.assert_true((select count(*) = 13 from auth.users where email_confirmed_at is not null), 'all confirmations succeed despite invalid invitations');
+select public.assert_true((select count(*) = 1 from public.season_collaborators where season_id = 1 and profile_id = '00000000-0000-0000-0000-000000000010' and invited_by = '00000000-0000-0000-0000-000000000001'), 'confirmation redeems for new user, not session');
+select public.assert_true((select used_at is not null and used_by = '00000000-0000-0000-0000-000000000010' from public.invitations where id = '20000000-0000-4000-8000-000000000001'), 'automatic redemption recorded');
+select public.assert_true((select count(*) = 1 from public.season_collaborators where season_id = 1 and profile_id = '00000000-0000-0000-0000-000000000002'), 'duplicate membership unchanged');
+select public.assert_true((select count(*) = 0 from public.season_collaborators where profile_id = '00000000-0000-0000-0000-000000000019'), 'failure after membership insertion rolls it back');
+select public.assert_true((select count(*) = 6 from public.invitations where id in ('20000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000006', '20000000-0000-1000-8000-000000000007', '20000000-0000-4000-8000-000000000008') and used_at is null and used_by is null), 'failed and non-transition redemptions leave links active');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000010', true);
+select public.assert_true((select count(*) = 1 from public.get_collaborator_invitation('20000000-0000-4000-8000-000000000001')), 'automatic redeemer can preview consumed link');
+select public.assert_true(public.redeem_collaborator_invitation('20000000-0000-4000-8000-000000000001') = 1, 'automatic redeemer can retry');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000011', true);
+select public.assert_true((select count(*) = 0 from public.get_collaborator_invitation('20000000-0000-4000-8000-000000000001')), 'other user cannot preview consumed link');
+select public.expect_failure($q$select public.redeem_collaborator_invitation('20000000-0000-4000-8000-000000000001')$q$);
+reset role;
+set local role anon;
+select set_config('request.jwt.claim.sub', '', true);
+select public.assert_true((select count(*) = 0 from public.get_collaborator_invitation('20000000-0000-4000-8000-000000000001')), 'anonymous cannot preview consumed link');
+reset role;
+delete from public.season_collaborators where season_id = 1 and profile_id = '00000000-0000-0000-0000-000000000010';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000010', true);
+select public.assert_true((select count(*) = 0 from public.get_collaborator_invitation('20000000-0000-4000-8000-000000000001')), 'removed collaborator cannot preview consumed link');
+select public.expect_failure($q$select public.redeem_collaborator_invitation('20000000-0000-4000-8000-000000000001')$q$);
+reset role;
+select public.assert_true((select used_at is not null and used_by = '00000000-0000-0000-0000-000000000010' from public.invitations where id = '20000000-0000-4000-8000-000000000001'), 'removed membership cannot reopen link');
 rollback;

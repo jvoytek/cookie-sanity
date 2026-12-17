@@ -96,6 +96,18 @@ describe('AuthForm', () => {
     expect(callback.searchParams.get('invitation')).toBe(
       '12345678-1234-1234-1234-123456789abc',
     );
+    expect(mockSignInWithOtp.mock.calls[0][0].options.data).toEqual({
+      collaborator_invitation_id: '12345678-1234-1234-1234-123456789abc',
+    });
+  });
+
+  it('does not attach invitation metadata to ordinary sign-in', async () => {
+    mockSignInWithOtp.mockResolvedValue({ error: null });
+    const wrapper = mount(AuthForm, {
+      global: { stubs: { InputText: true, Divider: true } },
+    });
+    await wrapper.find('form').trigger('submit');
+    expect(mockSignInWithOtp.mock.calls[0][0].options.data).toBeUndefined();
   });
 
   it('preserves the invitation in social sign-in callbacks', async () => {

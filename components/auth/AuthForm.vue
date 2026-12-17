@@ -32,6 +32,9 @@
         email: email.value,
         options: {
           emailRedirectTo: callbackUrl(),
+          ...(props.invitationId
+            ? { data: { collaborator_invitation_id: props.invitationId } }
+            : {}),
         },
       });
       if (error) throw error;
