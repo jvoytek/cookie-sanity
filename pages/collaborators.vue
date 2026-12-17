@@ -4,7 +4,6 @@
   const supabaseClient = useSupabaseClient();
   const collaboratorsStore = useCollaboratorsStore();
   const seasonsStore = useSeasonsStore();
-  const girlsStore = useGirlsStore();
   const notificationHelpers = useNotificationHelpers();
 
   const newCollaboratorEmail = ref('');
@@ -165,6 +164,10 @@
               </template>
             </Column>
           </DataTable>
+          <Invitations
+            v-if="seasonsStore.currentSeason?.id"
+            :season-id="seasonsStore.currentSeason.id"
+          />
         </div>
       </div>
     </div>

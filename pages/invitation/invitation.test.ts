@@ -45,6 +45,7 @@ describe('collaborator invitation', () => {
     vi.clearAllMocks();
     route.params.id = id;
     route.query = {};
+    localStorage.clear();
     user.value = null;
     seasons.currentSeason = null;
     rpc.mockImplementation((name: string) =>
@@ -92,9 +93,22 @@ describe('collaborator invitation', () => {
   it('redeems after returning from sign-in', async () => {
     user.value = { id: 'user' };
     route.query.authenticated = '1';
+    localStorage.setItem(
+      'pending-collaborator-invitation',
+      JSON.stringify({ id, createdAt: Date.now() }),
+    );
     const wrapper = await openPage();
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(wrapper.text()).toContain('now a collaborator');
+    expect(localStorage.getItem('pending-collaborator-invitation')).toBeNull();
+  });
+
+  it('does not trust an authentication query flag without a local sign-in', async () => {
+    user.value = { id: 'user' };
+    route.query.authenticated = '1';
+    const wrapper = await openPage();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(wrapper.text()).toContain('Would you like to connect');
   });
 
   it('shows unavailable invitations without offering sign-in', async () => {

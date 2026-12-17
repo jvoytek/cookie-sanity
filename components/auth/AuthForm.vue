@@ -9,6 +9,14 @@
 
   const callbackUrl = () => {
     if (!props.invitationId) return `${appHostName}/confirm`;
+    try {
+      localStorage.setItem(
+        'pending-collaborator-invitation',
+        JSON.stringify({ id: props.invitationId, createdAt: Date.now() }),
+      );
+    } catch {
+      // The recipient can still accept manually if browser storage is blocked.
+    }
     const url = new URL('/confirm', window.location.origin);
     url.searchParams.set('invitation', props.invitationId);
     return url.toString();

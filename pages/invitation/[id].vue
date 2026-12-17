@@ -67,7 +67,23 @@
         errorMessage.value =
           'This invitation is invalid or no longer available.';
       } else if (route.query.authenticated === '1' && user.value) {
-        await acceptInvitation();
+        let startedHere = false;
+        try {
+          const pending = JSON.parse(
+            localStorage.getItem('pending-collaborator-invitation') || 'null',
+          );
+          startedHere =
+            pending?.id === id &&
+            typeof pending.createdAt === 'number' &&
+            Date.now() - pending.createdAt >= 0 &&
+            Date.now() - pending.createdAt < 24 * 60 * 60 * 1000;
+          if (startedHere) {
+            localStorage.removeItem('pending-collaborator-invitation');
+          }
+        } catch {
+          // A separate device or blocked storage requires manual acceptance.
+        }
+        if (startedHere) await acceptInvitation();
       }
     } catch (error) {
       errorMessage.value =
@@ -110,7 +126,8 @@
           </template>
           <template v-else>
             <p class="mb-4">
-              Sign in or create an account to join this season.
+              Sign in or create an account to accept this invitation and join
+              this season.
             </p>
             <AuthForm :invitation-id="id" />
           </template>
