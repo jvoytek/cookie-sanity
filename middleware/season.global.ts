@@ -4,7 +4,13 @@
  */
 export default defineNuxtRouteMiddleware(async (to) => {
   // Skip middleware for login, settings, troop-sanity, and other excluded routes
-  const excludedRoutes = ['/login', '/confirm', '/request', '/settings'];
+  const excludedRoutes = [
+    '/login',
+    '/confirm',
+    '/request',
+    '/settings',
+    '/booth-signups',
+  ];
   if (excludedRoutes.includes(to.path)) {
     return;
   }

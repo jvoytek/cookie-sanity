@@ -18,6 +18,26 @@
   }
 
   async function saveBoothSale() {
+    const sale = boothsStore.activeBoothSale;
+    if (!sale) return;
+    const maximum: unknown = sale.max_sellers;
+    const count = Array.isArray(sale.scouts_attending)
+      ? sale.scouts_attending.length
+      : 0;
+    if (
+      maximum != null &&
+      maximum !== '' &&
+      (!Number.isInteger(Number(maximum)) ||
+        Number(maximum) < 0 ||
+        count > Number(maximum))
+    ) {
+      formNode.value?.setErrors([
+        'Maximum sellers must be a nonnegative integer and at least the number of scouts attending.',
+      ]);
+      return;
+    }
+    sale.max_sellers =
+      maximum == null || maximum === '' ? null : Number(maximum);
     if (boothsStore.activeBoothSale?.id) {
       boothsStore.upsertBoothSale(boothsStore.activeBoothSale);
     } else if (boothsStore.activeBoothSale) {
@@ -100,6 +120,16 @@
 
         return node.name === 'start_time' ? time < other : other < time;
       },
+      sellerCapacity: (node) => {
+        const scouts = node.at('scouts_attending')?.value;
+        const maximum = node.value;
+        return (
+          maximum == null ||
+          maximum === '' ||
+          !Array.isArray(scouts) ||
+          scouts.length <= Number(maximum)
+        );
+      },
     },
   };
 
@@ -168,6 +198,23 @@
         labelClass: 'col-span-1',
         innerClass: 'col-span-3 mt-1 mb-1',
         class: 'w-full',
+      },
+      {
+        $formkit: 'primeInputNumber',
+        name: 'max_sellers',
+        label: 'Maximum Sellers (optional)',
+        key: 'max_sellers',
+        validation: 'integer|min:0|+sellerCapacity',
+        validationRules: '$validationRules',
+        validationMessages: {
+          sellerCapacity:
+            'Maximum sellers must be at least the number of scouts attending.',
+        },
+        wrapperClass: 'grid grid-cols-4 gap-4 items-center',
+        labelClass: 'col-span-1',
+        innerClass: 'col-span-3 mt-1 mb-1',
+        class: 'w-full',
+        help: 'Leave blank for no limit.',
       },
       {
         $formkit: 'primeMultiSelect',
