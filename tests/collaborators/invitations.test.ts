@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
-import { h } from 'vue';
+import { h, ref } from 'vue';
 import Invitations from '@/components/collaborators/Invitations.vue';
 
 const row = {
@@ -63,7 +63,7 @@ describe('collaborator invitations', () => {
   };
 
   it('shows invitation statuses and opens the new invitation dialog', async () => {
-    let invitation = { ...row, used_at: null as string | null };
+    const invitation = ref({ ...row, used_at: null as string | null });
     const wrapper = mount(Invitations, {
       props: { seasonId: 1 },
       global: {
@@ -72,7 +72,7 @@ describe('collaborator invitations', () => {
           DataTable: { template: '<div><slot /></div>' },
           Column: {
             render() {
-              return h('div', this.$slots.body?.({ data: invitation }));
+              return h('div', this.$slots.body?.({ data: invitation.value }));
             },
           },
           Button: {
@@ -97,7 +97,7 @@ describe('collaborator invitations', () => {
       .trigger('click');
     expect(wrapper.find('#invitation-first-name').exists()).toBe(true);
     expect(wrapper.find('#invitation-last-name').exists()).toBe(true);
-    invitation = { ...row, used_at: '2026-01-02T00:00:00Z' };
+    invitation.value = { ...row, used_at: '2026-01-02T00:00:00Z' };
     await wrapper.setProps({ seasonId: 2 });
     expect(wrapper.text()).toContain('Used');
     expect(wrapper.find('#invitation-first-name').exists()).toBe(false);
