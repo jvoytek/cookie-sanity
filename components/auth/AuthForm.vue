@@ -3,6 +3,24 @@
   const supabase = useSupabaseClient();
   const config = useRuntimeConfig();
   const appHostName = config.public.appHostName || 'http://localhost:3000';
+  const props = defineProps({
+    invitationId: { type: String, default: '' },
+  });
+
+  const callbackUrl = () => {
+    if (!props.invitationId) return `${appHostName}/confirm`;
+    try {
+      localStorage.setItem(
+        'pending-collaborator-invitation',
+        JSON.stringify({ id: props.invitationId, createdAt: Date.now() }),
+      );
+    } catch {
+      // The recipient can still accept manually if browser storage is blocked.
+    }
+    const url = new URL('/confirm', window.location.origin);
+    url.searchParams.set('invitation', props.invitationId);
+    return url.toString();
+  };
 
   const loading = ref(false);
   const email = ref('');
@@ -13,7 +31,10 @@
       const { error } = await supabase.auth.signInWithOtp({
         email: email.value,
         options: {
-          emailRedirectTo: `${appHostName}/confirm`,
+          emailRedirectTo: callbackUrl(),
+          ...(props.invitationId
+            ? { data: { collaborator_invitation_id: props.invitationId } }
+            : {}),
         },
       });
       if (error) throw error;
@@ -31,7 +52,7 @@
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'github',
         options: {
-          redirectTo: `${appHostName}/confirm`,
+          redirectTo: callbackUrl(),
         },
       });
       if (error) throw error;
@@ -48,7 +69,7 @@
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${appHostName}/confirm`,
+          redirectTo: callbackUrl(),
         },
       });
       if (error) throw error;
@@ -65,7 +86,7 @@
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'facebook',
         options: {
-          redirectTo: `${appHostName}/confirm`,
+          redirectTo: callbackUrl(),
         },
       });
       if (error) throw error;

@@ -1,7 +1,67 @@
 <script setup lang="ts">
   const boothsStore = useBoothsStore();
+  const seasonsStore = useSeasonsStore();
+  const notificationHelpers = useNotificationHelpers();
+  const toast = useToast();
+  const requestUrl = useRequestURL();
   const { isMobile } = useDevice();
   const importDialogVisible = ref(false);
+  const savingPublish = ref(false);
+
+  const publishSignUps = computed({
+    get: () => seasonsStore.currentSeason?.publish_booth_sale_sign_ups ?? false,
+    set: async (value: boolean) => {
+      const season = seasonsStore.currentSeason;
+      if (!season?.id || season.id <= 0 || savingPublish.value) return;
+      savingPublish.value = true;
+      try {
+        await seasonsStore.upsertSeason({
+          ...season,
+          publish_booth_sale_sign_ups: value,
+        });
+        await seasonsStore.fetchSeasons();
+      } catch (error) {
+        notificationHelpers.addError(error as Error);
+      } finally {
+        savingPublish.value = false;
+      }
+    },
+  });
+  const signUpUrl = computed(() => {
+    const id = seasonsStore.currentSeason?.id;
+    return id && id > 0
+      ? `${requestUrl.origin}/booth-signups?season=${encodeURIComponent(id)}`
+      : '';
+  });
+
+  async function copySignUpUrl() {
+    if (!navigator.clipboard) {
+      toast.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Clipboard API not available in this browser',
+        life: 3000,
+      });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(signUpUrl.value);
+      toast.add({
+        severity: 'success',
+        summary: 'Copied',
+        detail: 'Booth sign-up link copied to clipboard',
+        life: 3000,
+      });
+    } catch {
+      toast.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Failed to copy link to clipboard',
+        life: 3000,
+      });
+    }
+  }
+
   const view = ref('List');
   const viewOptions = [
     { value: 'List', icon: 'pi pi-list' },
@@ -29,19 +89,36 @@
         <Toolbar class="mb-6">
           <template #start>
             <Button
-              label="New Booth Sale"
+              :label="!isMobile ? 'New Booth Sale' : ''"
               icon="pi pi-plus"
               severity="secondary"
               class="mr-2"
               @click="openNew"
             />
             <Button
+              v-if="!isMobile"
               label="Import"
               icon="pi pi-upload"
               severity="secondary"
               outlined
               @click="openImport"
             />
+            <div class="flex flex-wrap items-center gap-2 ml-2">
+              <label for="publish-booth-sign-ups">Publish Sign-Ups</label>
+              <ToggleSwitch
+                v-model="publishSignUps"
+                input-id="publish-booth-sign-ups"
+                :disabled="savingPublish || !signUpUrl"
+              />
+              <template v-if="publishSignUps && signUpUrl">
+                <Button
+                  :label="!isMobile ? 'Copy Link' : ''"
+                  icon="pi pi-copy"
+                  outlined
+                  @click="copySignUpUrl"
+                />
+              </template>
+            </div>
           </template>
           <template #end>
             <SelectButton

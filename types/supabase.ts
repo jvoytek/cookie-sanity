@@ -269,6 +269,7 @@ export type Database = {
           in_projections: boolean;
           inventory_type: string;
           location: string;
+          max_sellers: number | null;
           notes: string | null;
           other_receipts: number | null;
           predicted_cookies: Json | null;
@@ -291,6 +292,7 @@ export type Database = {
           in_projections?: boolean;
           inventory_type: string;
           location: string;
+          max_sellers?: number | null;
           notes?: string | null;
           other_receipts?: number | null;
           predicted_cookies?: Json | null;
@@ -313,6 +315,7 @@ export type Database = {
           in_projections?: boolean;
           inventory_type?: string;
           location?: string;
+          max_sellers?: number | null;
           notes?: string | null;
           other_receipts?: number | null;
           predicted_cookies?: Json | null;
@@ -777,6 +780,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      invitations: {
+        Row: {
+          created_at: string;
+          first_name: string;
+          id: string;
+          last_name: string;
+          season_id: number;
+          used_at: string | null;
+          used_by: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          first_name: string;
+          id?: string;
+          last_name: string;
+          season_id: number;
+          used_at?: string | null;
+          used_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          first_name?: string;
+          id?: string;
+          last_name?: string;
+          season_id?: number;
+          used_at?: string | null;
+          used_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'invitations_season_id_fkey';
+            columns: ['season_id'];
+            isOneToOne: false;
+            referencedRelation: 'seasons';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invitations_used_by_fkey';
+            columns: ['used_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       season_collaborators: {
         Row: {
           can_edit_booths: boolean;
@@ -840,6 +888,7 @@ export type Database = {
           created_at: string;
           id: number;
           profile: string;
+          publish_booth_sale_sign_ups: boolean;
           publish_girl_request_form: boolean | null;
           troop_number: string;
           year: number;
@@ -848,6 +897,7 @@ export type Database = {
           created_at?: string;
           id?: number;
           profile: string;
+          publish_booth_sale_sign_ups?: boolean;
           publish_girl_request_form?: boolean | null;
           troop_number?: string;
           year: number;
@@ -856,6 +906,7 @@ export type Database = {
           created_at?: string;
           id?: number;
           profile?: string;
+          publish_booth_sale_sign_ups?: boolean;
           publish_girl_request_form?: boolean | null;
           troop_number?: string;
           year?: number;
@@ -992,6 +1043,24 @@ export type Database = {
       };
     };
     Functions: {
+      booth_signup_has_no_recorded_sales: {
+        Args: { p_cookies_sold: Json };
+        Returns: boolean;
+      };
+      get_collaborator_invitation: {
+        Args: { invitation_id: string };
+        Returns: {
+          season_id: number;
+          troop_number: string;
+          year: number;
+          first_name: string;
+          last_name: string;
+        }[];
+      };
+      get_public_booth_signup: {
+        Args: { p_season: number };
+        Returns: Json;
+      };
       is_admin: { Args: { p_profile_id: string }; Returns: boolean };
       is_season_collaborator: {
         Args: { p_profile_id: string; p_season_id: number };
@@ -1000,6 +1069,14 @@ export type Database = {
       is_season_owner: {
         Args: { p_profile_id: string; p_season_id: number };
         Returns: boolean;
+      };
+      redeem_collaborator_invitation: {
+        Args: { invitation_id: string };
+        Returns: number;
+      };
+      save_public_booth_signups: {
+        Args: { p_season: number; p_seller: number; p_booth_ids: number[] };
+        Returns: undefined;
       };
     };
     Enums: {

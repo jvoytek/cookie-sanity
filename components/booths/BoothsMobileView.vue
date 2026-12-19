@@ -98,17 +98,18 @@
           :key="sale.id"
           class="py-4 border-t border-surface break-words min-w-0"
         >
-          <div class="font-bold">{{ sale.location }}</div>
-          <div>
-            <NuxtTime :datetime="sale.sale_date" time-zone="UTC" />
-            <span v-if="sale.start_time">
-              · {{ sale.start_time
-              }}<span v-if="sale.end_time"> - {{ sale.end_time }}</span>
-            </span>
-          </div>
-          <div>
-            Scouts: {{ girlsStore.getGirlNamesByIdList(sale.scouts_attending) }}
-          </div>
+          <BoothSaleListItem
+            :location="sale.location"
+            :date="sale.sale_date"
+            :start_time="sale.start_time"
+            :end_time="sale.end_time"
+            :scouts_attending_ids="sale.scouts_attending"
+            :scouts_attending="
+              girlsStore.getGirlNamesByIdList(sale.scouts_attending)
+            "
+            :sellerId="null"
+            :max_sellers="sale.max_sellers"
+          />
           <div>Inventory Type: {{ sale.inventory_type }}</div>
           <div>Starting Inventory: {{ sale.expected_sales }}</div>
           <template v-if="type === 'recorded' || type === 'archived'">

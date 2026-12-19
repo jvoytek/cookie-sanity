@@ -1,7 +1,11 @@
 <script setup lang="ts">
+  import { formatPersonDisplayName } from '@/shared/utils/personDisplay';
+
   const girlsStore = useGirlsStore();
   const paymentHelpers = usePaymentHelpers();
   const accountsStore = useAccountsStore();
+  const formatHelpers = useFormatHelpers();
+  const toast = useToast();
 
   const route = useRoute();
 
@@ -88,6 +92,61 @@
       window.open(printUrl, '_blank');
     }
   }
+
+  function createAccountSummaryText() {
+    const account = girlAccount.value;
+    const summary = account.cookieSummary;
+
+    return [
+      `COOKIE ACCOUNT SUMMARY - ${formatPersonDisplayName(account.girl)}`,
+      `Still Due: ${formatHelpers.formatCurrency(account.balance)}`,
+      `Estimated Sales*: ${account.estimatedSales.toLocaleString()}`,
+      '',
+      `PACKAGES RECEIVED BY CHANNEL`,
+      `Girl Delivery: ${summary.countGirlDelivery || 0}`,
+      `Booth Sales**: ${summary.countBoothSales || 0}`,
+      `Direct Shipped**: ${summary.countDirectShipped || 0}`,
+      `Virtual Booth Sales**: ${summary.countVirtualBoothSales || 0}`,
+      '',
+      `TOTALS`,
+      `Total Packages: ${summary.countAllPackages || 0}`,
+      `Total Due: ${formatHelpers.formatCurrency(summary.totalDue || 0)}`,
+      `Payments Received: -${formatHelpers.formatCurrency(account.paymentsReceived)}`,
+      `Still Due: ${formatHelpers.formatCurrency(account.balance)}`,
+      '',
+      `* Estimated sales are based on payments received/average cookie price + direct shipped, booth sales, and virtual booth sales. May not reflect actual sales.`,
+      `** Booth Sales (using troop inventory), Direct Shipped, and Virtual Booth Sales don't add to the total due. Booth Sales using girl inventory are included in “Girl Delivery” totals.`,
+    ].join('\n');
+  }
+
+  async function copyAccountSummary() {
+    if (!navigator.clipboard) {
+      toast.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Clipboard API not available in this browser',
+        life: 3000,
+      });
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(createAccountSummaryText());
+      toast.add({
+        severity: 'success',
+        summary: 'Copied',
+        detail: 'Account summary copied to clipboard',
+        life: 3000,
+      });
+    } catch {
+      toast.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Failed to copy account summary to clipboard',
+        life: 3000,
+      });
+    }
+  }
 </script>
 
 <template>
@@ -120,6 +179,14 @@
               severity="secondary"
               class="mr-2"
               @click="openPrintReport"
+            />
+            <Button
+              v-if="isGirlView"
+              label="Copy Summary"
+              icon="pi pi-copy"
+              severity="secondary"
+              class="mr-2"
+              @click="copyAccountSummary"
             />
             <Button
               v-if="isGirlView"

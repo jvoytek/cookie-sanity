@@ -4,7 +4,6 @@
   const supabaseClient = useSupabaseClient();
   const collaboratorsStore = useCollaboratorsStore();
   const seasonsStore = useSeasonsStore();
-  const girlsStore = useGirlsStore();
   const notificationHelpers = useNotificationHelpers();
 
   const newCollaboratorEmail = ref('');
@@ -96,14 +95,9 @@
         </p>
 
         <p>
-          To add a collaborator have them sign up and then share their Profile
-          ID from their
-          <a
-            href="/settings"
-            class="text-primary-500 no-underline hover:underline"
-            >account settings</a
-          >
-          page.
+          Invite collaborators by creating a one-time use invitation link or add
+          them directly by their user profile ID. Users can find their profile
+          ID in Settings > Account.
         </p>
 
         <div v-if="!seasonsStore.isCurrentSeasonOwner()">
@@ -117,7 +111,7 @@
           <Toolbar class="mb-6">
             <template #start>
               <Button
-                label="Invite Collaborator"
+                label="Add collaborator by ID"
                 icon="pi pi-user-plus"
                 severity="secondary"
                 @click="openInviteDialog"
@@ -165,6 +159,10 @@
               </template>
             </Column>
           </DataTable>
+          <Invitations
+            v-if="seasonsStore.currentSeason?.id"
+            :season-id="seasonsStore.currentSeason.id"
+          />
         </div>
       </div>
     </div>
