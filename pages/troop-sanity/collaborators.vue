@@ -163,6 +163,10 @@
               </template>
             </Column>
           </DataTable>
+          <Invitations
+            v-if="seasonsStore.currentSeason?.id"
+            :season-id="seasonsStore.currentSeason.id"
+          />
         </div>
       </div>
     </div>

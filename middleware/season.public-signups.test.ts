@@ -14,4 +14,11 @@ describe('public booth signup season access', () => {
     expect(check).not.toHaveBeenCalled();
     expect(navigateTo).not.toHaveBeenCalled();
   });
+
+  it('allows invitation recipients without a season', async () => {
+    check.mockClear();
+    await middleware({ path: '/invitation/token' } as never, {} as never);
+    expect(check).not.toHaveBeenCalled();
+    expect(navigateTo).not.toHaveBeenCalled();
+  });
 });
