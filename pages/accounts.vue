@@ -1,9 +1,7 @@
 <script setup lang="ts">
-  import { AsciiTable3 } from 'ascii-table3';
   import { formatPersonDisplayName } from '@/shared/utils/personDisplay';
 
   const girlsStore = useGirlsStore();
-  const cookiesStore = useCookiesStore();
   const paymentHelpers = usePaymentHelpers();
   const accountsStore = useAccountsStore();
   const formatHelpers = useFormatHelpers();
@@ -98,92 +96,26 @@
   function createAccountSummaryText() {
     const account = girlAccount.value;
     const summary = account.cookieSummary;
-    const cookies = cookiesStore.allCookies;
-    const currencyRow = (label: string, totals: Record<string, number>) => [
-      label,
-      ...cookies.map((cookie) =>
-        formatHelpers.formatCurrency(totals[cookie.abbreviation] || 0),
-      ),
-      formatHelpers.formatCurrency(0),
-    ];
-    const rows = [
-      [
-        'Direct Shipped',
-        ...cookies.map(
-          (cookie) => `${summary.directShipped[cookie.abbreviation] || 0}`,
-        ),
-        `${summary.countDirectShipped || 0}`,
-      ],
-      currencyRow('Direct Shipped ($)', summary.directShippedTotals),
-      [
-        'Booth Sales',
-        ...cookies.map(
-          (cookie) => `${summary.boothSales[cookie.abbreviation] || 0}`,
-        ),
-        `${summary.countBoothSales || 0}`,
-      ],
-      currencyRow('Booth Sales ($)', summary.boothSalesTotals),
-      [
-        'Virtual Booth Sales',
-        ...cookies.map(
-          (cookie) => `${summary.virtualBoothSales[cookie.abbreviation] || 0}`,
-        ),
-        `${summary.countVirtualBoothSales || 0}`,
-      ],
-      currencyRow('Virtual Booth Sales ($)', summary.virtualBoothSalesTotals),
-      [
-        'Girl Delivery',
-        ...cookies.map(
-          (cookie) => `${summary.girlDelivery[cookie.abbreviation] || 0}`,
-        ),
-        `${summary.countGirlDelivery || 0}`,
-      ],
-      [
-        'Girl Delivery ($)',
-        ...cookies.map((cookie) =>
-          formatHelpers.formatCurrency(
-            (summary.girlDeliveryTotals[cookie.abbreviation] || 0) * -1,
-          ),
-        ),
-        formatHelpers.formatCurrency(summary.totalDue || 0),
-      ],
-      [
-        'Total # Packages',
-        ...cookies.map(() => ''),
-        `${summary.countAllPackages || 0}`,
-      ],
-      [
-        'Total Due',
-        ...cookies.map(() => ''),
-        formatHelpers.formatCurrency(summary.totalDue || 0),
-      ],
-      [
-        'Payments',
-        ...cookies.map(() => ''),
-        formatHelpers.formatCurrency(account.paymentsReceived),
-      ],
-      [
-        'Still Due',
-        ...cookies.map(() => ''),
-        formatHelpers.formatCurrency(account.balance),
-      ],
-    ];
-    const table = new AsciiTable3()
-      .setHeading(
-        'Category',
-        ...cookies.map((cookie) => cookie.abbreviation),
-        'Total',
-      )
-      .addRowMatrix(rows)
-      .toString();
 
     return [
-      `Cookie Account Summary - ${formatPersonDisplayName(account.girl)}`,
+      `COOKIE ACCOUNT SUMMARY - ${formatPersonDisplayName(account.girl)}`,
       `Still Due: ${formatHelpers.formatCurrency(account.balance)}`,
-      `Payments: ${formatHelpers.formatCurrency(account.paymentsReceived)}`,
-      `Estimated Sales: ${account.estimatedSales.toLocaleString()}`,
+      `Estimated Sales*: ${account.estimatedSales.toLocaleString()}`,
       '',
-      table,
+      `PACKAGES RECEIVED BY CHANNEL`,
+      `Girl Delivery: ${summary.countGirlDelivery || 0}`,
+      `Booth Sales**: ${summary.countBoothSales || 0}`,
+      `Direct Shipped**: ${summary.countDirectShipped || 0}`,
+      `Virtual Booth Sales**: ${summary.countVirtualBoothSales || 0}`,
+      '',
+      `TOTALS`,
+      `Total Packages: ${summary.countAllPackages || 0}`,
+      `Total Due: ${formatHelpers.formatCurrency(summary.totalDue || 0)}`,
+      `Payments Received: -${formatHelpers.formatCurrency(account.paymentsReceived)}`,
+      `Still Due: ${formatHelpers.formatCurrency(account.balance)}`,
+      '',
+      `* Estimated sales are based on payments received/average cookie price + direct shipped, booth sales, and virtual booth sales. May not reflect actual sales.`,
+      `** Booth Sales (using troop inventory), Direct Shipped, and Virtual Booth Sales don't add to the total due. Booth Sales using girl inventory are included in “Girl Delivery” totals.`,
     ].join('\n');
   }
 
