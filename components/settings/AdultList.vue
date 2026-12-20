@@ -370,6 +370,7 @@
               </template>
             </Column>
             <Column field="preferred_name" header="Preferred Name" sortable />
+            <Column field="pronouns" header="Pronouns" sortable />
             <Column field="email" header="Email" sortable />
             <Column field="phone" header="Phone" sortable />
             <Column field="member" header="Member" sortable>
@@ -417,7 +418,12 @@
         <div class="flex justify-between items-center mb-2">
           <div>
             <div class="font-bold">
-              {{ formatPersonDisplayName(adult, { usePreferredName: true }) }}
+              {{
+                formatPersonDisplayName(adult, {
+                  usePreferredName: true,
+                  includePronouns: true,
+                })
+              }}
             </div>
           </div>
           <div class="flex gap-2">
@@ -478,7 +484,12 @@
               :key="relatedGirl.id"
             >
               <span>
-                {{ relatedGirl.first_name }} {{ relatedGirl.last_name }}
+                {{
+                  formatPersonDisplayName(relatedGirl, {
+                    usePreferredName: true,
+                    includePronouns: true,
+                  })
+                }}
               </span>
               <div class="flex gap-2">
                 <Button

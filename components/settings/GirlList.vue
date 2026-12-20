@@ -459,6 +459,7 @@
               </template>
             </Column>
             <Column field="preferred_name" header="Preferred Name" sortable />
+            <Column field="pronouns" header="Pronouns" sortable />
             <Column header="Program Level" sortable sort-field="program_level">
               <template #body="slotProps">
                 {{
@@ -570,7 +571,10 @@
           <div>
             <div class="font-bold flex justify-between items-center">
               <ProgramLevelBadge :programLevel="girl.program_level" />{{
-                formatPersonDisplayName(girl, { usePreferredName: true })
+                formatPersonDisplayName(girl, {
+                  usePreferredName: true,
+                  includePronouns: true,
+                })
               }}
             </div>
           </div>
@@ -629,6 +633,7 @@
                 {{
                   formatPersonDisplayName(relatedAdult, {
                     usePreferredName: true,
+                    includePronouns: true,
                   })
                 }}
               </span>
