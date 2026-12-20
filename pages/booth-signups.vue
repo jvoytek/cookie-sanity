@@ -28,9 +28,16 @@
   const selectedBooths = ref<number[]>([]);
   const loading = ref(false);
   const saving = ref(false);
+  const confirmationVisible = ref(false);
   const errorMessage = ref('');
   const successMessage = ref('');
   const sortedBooths = ref();
+  const selectedBoothsForConfirmation = computed(
+    () =>
+      data.value?.booths.filter((booth) =>
+        selectedBooths.value.includes(booth.id),
+      ) ?? [],
+  );
 
   let generation = 0;
 
@@ -183,6 +190,7 @@
       data.value = null;
       sellerId.value = null;
       selectedBooths.value = [];
+      confirmationVisible.value = false;
       errorMessage.value = '';
       successMessage.value = '';
       loading.value = false;
@@ -193,6 +201,7 @@
   );
   watch(sellerId, () => {
     selectedBooths.value = [];
+    confirmationVisible.value = false;
     successMessage.value = '';
   });
 
@@ -210,10 +219,34 @@
       ),
     );
     if (!ids.length) return;
-    const version = generation;
-    saving.value = true;
     errorMessage.value = '';
     successMessage.value = '';
+    confirmationVisible.value = true;
+  }
+
+  async function confirmSave() {
+    const season = seasonId.value;
+    const seller = sellerId.value;
+    if (
+      !confirmationVisible.value ||
+      season === null ||
+      seller === null ||
+      saving.value ||
+      !data.value
+    )
+      return;
+    const ids = [...new Set(selectedBooths.value)].filter((id) =>
+      data.value?.booths.some(
+        (booth) =>
+          booth.id === id &&
+          !booth.scouts_attending.includes(seller) &&
+          remaining(booth) !== 0,
+      ),
+    );
+    if (!ids.length) return;
+    confirmationVisible.value = false;
+    const version = generation;
+    saving.value = true;
     try {
       const { error } = await client.rpc('save_public_booth_signups', {
         p_season: season,
@@ -354,6 +387,7 @@
                         <div
                           v-for="(booth, index) in slotProps.items"
                           :key="index"
+                          data-testid="booth-option"
                           :class="
                             !booth.scouts_attending.includes(sellerId) &&
                             remaining(booth) === 0
@@ -409,9 +443,10 @@
                     type="button"
                     class="mt-6 rounded bg-primary px-4 py-2 text-white disabled:opacity-50"
                     :disabled="!selectedBooths.length || saving || loading"
+                    data-testid="save-signups"
                     @click="save"
                   >
-                    {{ saving ? 'Saving...' : 'Save signups' }}
+                    {{ saving ? 'Saving...' : 'Save Signups' }}
                   </button>
                 </template>
               </template>
@@ -420,5 +455,48 @@
         </div>
       </div>
     </div>
+    <Dialog
+      v-model:visible="confirmationVisible"
+      header="Confirm Booth Signups"
+      :modal="true"
+      :closable="!saving"
+    >
+      <p class="mb-4">
+        Review the selected booths before confirming. Once confirmed, signups
+        cannot be undone here; only your troop leader can make changes.
+      </p>
+      <ul class="list-disc pl-6">
+        <li
+          v-for="booth in selectedBoothsForConfirmation"
+          :key="booth.id"
+          class="mb-2"
+        >
+          <strong>{{ booth.location }}</strong>
+          <span>
+            — {{ formatDateDayOfWeek(booth.sale_date)
+            }}<template v-if="booth.start_time && booth.end_time">
+              · {{ formatTime(booth.start_time) }}–{{
+                formatTime(booth.end_time)
+              }}</template
+            >
+          </span>
+        </li>
+      </ul>
+      <template #footer>
+        <Button
+          label="Cancel"
+          icon="pi pi-times"
+          outlined
+          data-testid="cancel-signups"
+          @click="confirmationVisible = false"
+        />
+        <Button
+          label="Confirm"
+          icon="pi pi-check"
+          data-testid="confirm-signups"
+          @click="confirmSave"
+        />
+      </template>
+    </Dialog>
   </div>
 </template>

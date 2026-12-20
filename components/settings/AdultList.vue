@@ -348,6 +348,7 @@
             data-key="id"
             :filters="filters"
             sort-field="first_name"
+            :sort-order="1"
           >
             <template #header>
               <div class="flex flex-wrap gap-2 items-center justify-between">
