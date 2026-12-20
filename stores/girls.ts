@@ -47,9 +47,11 @@ export const useGirlsStore = defineStore('girls', () => {
   };
 
   const _sortGirls = () => {
-    allGirls.value.sort((a, b) =>
-      a.first_name < b.first_name ? -1 : a.first_name > b.first_name ? 1 : 0,
-    );
+    allGirls.value.sort((a, b) => {
+      const theNameA = a.preferred_name || a.first_name;
+      const theNameB = b.preferred_name || b.first_name;
+      return theNameA < theNameB ? -1 : theNameA > theNameB ? 1 : 0;
+    });
   };
 
   const _addGirl = (girl: Girl) => {
@@ -147,6 +149,7 @@ export const useGirlsStore = defineStore('girls', () => {
       const { data, error } = await _supabaseFetchGirls();
       if (error) throw error;
       allGirls.value = data ?? [];
+      _sortGirls();
     } catch (error) {
       notificationHelpers.addError(error as Error);
     }

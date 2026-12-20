@@ -18,9 +18,11 @@ export const useAdultsStore = defineStore('adults', () => {
   };
 
   const _sortAdults = () => {
-    allAdults.value.sort((a, b) =>
-      a.first_name < b.first_name ? -1 : a.first_name > b.first_name ? 1 : 0,
-    );
+    allAdults.value.sort((a, b) => {
+      const theNameA = a.preferred_name || a.first_name || '';
+      const theNameB = b.preferred_name || b.first_name || '';
+      return theNameA < theNameB ? -1 : theNameA > theNameB ? 1 : 0;
+    });
   };
 
   const _addAdult = (adult: Adult) => {
@@ -61,6 +63,7 @@ export const useAdultsStore = defineStore('adults', () => {
       const { data, error } = await _supabaseFetchAdults();
       if (error) throw error;
       allAdults.value = data ?? [];
+      _sortAdults();
     } catch (error) {
       notificationHelpers.addError(error as Error);
     }
