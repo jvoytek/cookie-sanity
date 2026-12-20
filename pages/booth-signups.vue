@@ -446,7 +446,7 @@
                     data-testid="save-signups"
                     @click="save"
                   >
-                    {{ saving ? 'Saving...' : 'Save signups' }}
+                    {{ saving ? 'Saving...' : 'Save Signups' }}
                   </button>
                 </template>
               </template>
@@ -457,7 +457,7 @@
     </div>
     <Dialog
       v-model:visible="confirmationVisible"
-      header="Confirm booth signups"
+      header="Confirm Booth Signups"
       :modal="true"
       :closable="!saving"
     >
@@ -491,7 +491,7 @@
           @click="confirmationVisible = false"
         />
         <Button
-          label="Confirm signups"
+          label="Confirm"
           icon="pi pi-check"
           data-testid="confirm-signups"
           @click="confirmSave"
